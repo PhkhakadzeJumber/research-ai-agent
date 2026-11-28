@@ -82,7 +82,7 @@ async def test_an_invented_quote_does_not_make_a_same_count(db_session):
 
     verdict, coverage = await novelty_verdict_for(db_session, evaluation_id)
     assert (verdict.category, verdict.rule) == ("potential_opportunity", "N4")  # the "same" cells don't count
-    assert "sources: 2 (at least 3 needed)" in verdict.weaknesses
+    assert not any(w.startswith("sources:") for w in verdict.weaknesses)  # both sources searched: enough
     assert "the Skeptic hasn't reviewed the idea yet" in verdict.weaknesses
 
 

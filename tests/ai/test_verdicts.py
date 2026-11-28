@@ -49,7 +49,7 @@ def inputs(*matches, depth="full", minor=(), gaps=(), skeptic_saturated=True, sk
     (inputs(assessment_failed=True), "insufficient_evidence", "N0"),
     (inputs(retrieval_failed=True), "insufficient_evidence", "N0"),
     # N4: no matching work, but the search has limits
-    (inputs(sources_ok=2), "potential_opportunity", "N4"),
+    (inputs(sources_ok=1), "potential_opportunity", "N4"),  # one source failed
     (inputs(skeptic_saturated=False, skeptic_ran=False), "potential_opportunity", "N4"),
     (inputs(gaps=["verified", "unverified_quote"]), "potential_opportunity", "N4"),
     (inputs(depth="light"), "potential_opportunity", "N4"),
@@ -57,7 +57,7 @@ def inputs(*matches, depth="full", minor=(), gaps=(), skeptic_saturated=True, sk
 def test_novelty_rules(case, expected_category, expected_rule):
     verdict = novelty_verdict(case)
     assert (verdict.category, verdict.rule) == (expected_category, expected_rule)
-    assert verdict.rules_version == "novelty-rules-v2" and verdict.trace
+    assert verdict.rules_version == "novelty-rules-v3" and verdict.trace
 
 
 def test_previously_investigated_names_its_papers():
@@ -66,16 +66,19 @@ def test_previously_investigated_names_its_papers():
 
 
 def test_weaknesses_list_every_unmet_condition():
-    verdict = novelty_verdict(inputs(screened=100, read=24, sources_ok=2, skeptic_saturated=False,
+    verdict = novelty_verdict(inputs(screened=100, read=24, sources_ok=1, skeptic_saturated=False,
                                      skeptic_ran=False, gaps=["no_evidence"]))
     assert verdict.weaknesses == [
-        "screened: 100 (at least 150 needed)", "read: 24 (at least 25 needed)", "sources: 2 (at least 3 needed)",
+        "screened: 100 (at least 150 needed)", "read: 24 (at least 25 needed)", "sources: 1 (at least 2 needed)",
         "the Skeptic hasn't reviewed the idea yet", "1 gap claim(s) without verified evidence",
     ]
 
 
-def test_the_current_project_cannot_reach_supported_with_two_sources():
-    # Today: arXiv + OpenAlex only, and no Skeptic yet -> at best Potential, honestly.
+def test_the_two_sources_built_are_enough_for_supported():
+    # arXiv + OpenAlex both searched, thorough coverage, a saturated Skeptic, every gap verified -> Supported
+    verdict = novelty_verdict(inputs(sources_ok=2))
+    assert (verdict.category, verdict.rule) == ("supported_opportunity", "N3")
+    # without the Skeptic's saturation it stays Potential, whatever the sources
     verdict = novelty_verdict(inputs(sources_ok=2, skeptic_saturated=False, skeptic_ran=False))
     assert verdict.category == "potential_opportunity"
 
@@ -172,7 +175,7 @@ def test_recommendation_rules(novelty, significance, feasibility, refine, expect
 
 
 def test_potential_with_search_limits_is_flagged_but_can_still_be_pursued():
-    rec = recommendation(v("potential_opportunity", ["sources: 2 (at least 3 needed)"]), v("moderate"), v("feasible"),
+    rec = recommendation(v("potential_opportunity", ["sources: 1 (at least 2 needed)"]), v("moderate"), v("feasible"),
                          refinement_available=False)
     assert (rec.category, rec.needs_further_investigation) == ("pursue", True)
 

@@ -42,7 +42,7 @@ Decisions still to make. Recommendations are included.
 | 9 | Should rejected candidates be shown by default? | Shown · collapsed · hidden | Collapsed but visible (transparency) |
 | 10 | Authentication for the demo | None · Firebase Auth · IAP | IAP or Firebase Auth; never fully public without per-user caps |
 | 11 | Budget defaults (doc 05) | — | Start with the table in doc 05; tune after the first 10 real runs |
-| 12 | Coverage thresholds for "Supported opportunity" | — | ≥150 screened, ≥25 read, ≥3 sources, saturation; revisit after the evaluation |
+| 12 | Coverage thresholds for "Supported opportunity" | — | ≥150 screened, ≥25 read, ≥2 sources (was 3 until rules v3: only two sources exist), saturation; revisit after the evaluation |
 | 13 | Second rater for the human evaluation | Supervisor · classmate · none | Ask a supervisor or classmate to rate a subset blind; otherwise report the single-rater limitation (doc 13) |
 | 14 | Language support | English only · multilingual | English only for the MVP; listed as a blind spot |
 

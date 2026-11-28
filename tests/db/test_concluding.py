@@ -52,9 +52,9 @@ async def test_concluding_freezes_coverage_and_verdicts_and_ends_the_evaluation(
     rows = {v.dimension: v for v in (await db_session.execute(
         select(Verdict).where(Verdict.evaluation_id == evaluation_id))).scalars()}
     assert set(rows) == {"novelty", "significance", "feasibility", "recommendation"}
-    assert (rows["novelty"].category, rows["novelty"].rules_version) == ("potential_opportunity", "novelty-rules-v2")
+    assert (rows["novelty"].category, rows["novelty"].rules_version) == ("potential_opportunity", "novelty-rules-v3")
     assert rows["significance"].category == "strong" and rows["recommendation"].category == "pursue"
-    assert "sources: 2 (at least 3 needed)" in rows["novelty"].uncertainties
+    assert not any(u.startswith("sources:") for u in rows["novelty"].uncertainties)  # both sources searched: enough
 
 
 async def test_a_concluded_evaluation_cannot_conclude_again(db_session):

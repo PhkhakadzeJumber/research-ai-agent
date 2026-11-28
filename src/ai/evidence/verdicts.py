@@ -25,10 +25,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-NOVELTY_RULES_VERSION = "novelty-rules-v2"  # v2 (step 4.7b): the Skeptic override N1S
+NOVELTY_RULES_VERSION = "novelty-rules-v3"  # v2 (step 4.7b): the Skeptic override N1S; v3: two sources are enough
 
 MIN_RELEVANT = 20
-SUPPORTED_THRESHOLDS = {"screened": 150, "read": 25, "sources": 3}  # doc 07 §4.1 defaults
+# doc 07 §4.1; "sources" was 3 until v3, which no run could meet with the two sources built (arXiv, OpenAlex):
+# a run counts a source when at least one of its searches there worked. Raise it again when a third source exists.
+SUPPORTED_THRESHOLDS = {"screened": 150, "read": 25, "sources": 2}
 
 CATEGORY_LABELS = {
     "insufficient_evidence": "Insufficient evidence",

@@ -139,7 +139,7 @@ async def test_a_verified_same_on_every_key_facet_overrides_unless_rebutted_with
     await revise(db_session, evaluation_id, revision())  # the challenge stays unresolved
     verdict, _ = await novelty_verdict_for(db_session, evaluation_id)
     assert (verdict.category, verdict.rule) == ("previously_investigated", "N1S")
-    assert verdict.rules_version == "novelty-rules-v2"
+    assert verdict.rules_version == "novelty-rules-v3"
 
 
 async def test_a_verified_rebuttal_stops_the_override(db_session):

@@ -25,7 +25,7 @@ async def test_the_detail_of_a_concluded_idea(client, db_session):
     assert (verdicts["novelty"]["label"], verdicts["novelty"]["rule"]) == ("Potential opportunity", "N4")
     assert (verdicts["significance"]["label"], verdicts["significance"]["rule"]) == ("Strong", "S2")
     assert all(v["frozen"] for v in detail["verdicts"])
-    assert "sources: 2 (at least 3 needed)" in verdicts["novelty"]["limits"]
+    assert not any(limit.startswith("sources:") for limit in verdicts["novelty"]["limits"])  # both searched: enough
     assert detail["decision"]["action"] == "finalize"
     assert [f["kind"] for f in detail["facets"]][:3] == ["problem", "method", "data_setting"]
     assert detail["coverage"]["frozen"] is True and detail["coverage"]["read"] > 0
