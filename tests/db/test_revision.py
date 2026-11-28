@@ -51,8 +51,10 @@ async def at_revision(db_session, challenge=PRIOR_WORK):
                        model=ScriptedLlm.with_answers(novelty_answer([("P1", 4, "different", None)], claims=[GAP])))
     skeptic = ScriptedLlm.with_answers(skeptic_queries_answer(ATTACK, "a b c", "d e f", "g h i"),
                                        answer(json.dumps({"challenges": [challenge]})))
-    await run_round(db_session, evaluation_id, FakeSearch({ATTACK: ["New study A"]}), skeptic,
-                    screen=ScriptedLlm.with_answers(screening_answer(3)), reader=ScriptedLlm.with_answers(READING))
+    # 3 new relevant papers: more than SATURATION_MAX_NEW, so the round is not saturated and the loop goes on
+    await run_round(db_session, evaluation_id, FakeSearch({ATTACK: ["New study A", "New study B", "New study C"]}), skeptic,
+                    screen=ScriptedLlm.with_answers(screening_answer(3, 3, 3)),
+                    reader=ScriptedLlm.with_answers(READING, READING, READING))
     return evaluation_id
 
 

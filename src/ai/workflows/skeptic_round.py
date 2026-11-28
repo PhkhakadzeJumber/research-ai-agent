@@ -11,7 +11,7 @@ skeptic_round_step(sessions, evaluation_id, search):
   5. the round's saturation statistic (new relevant papers) is recorded.
 
 Next step: `revising_novelty` if there are challenges or new relevant papers for the
-Novelty Investigator to answer; otherwise the round found nothing new (saturation) and
+Novelty Investigator to answer; otherwise the round found nothing new and
 the evaluation moves on to `assessing_value_feasibility`. A failed Skeptic call degrades
 the step; the evaluation goes on without that round's challenges.
 
@@ -79,6 +79,11 @@ logger = logging.getLogger(__name__)
 
 READ_PER_ROUND = 5
 MAX_ROUNDS = {"light": 1, "full": 3}  # doc 05 §11.4
+SATURATION_MAX_NEW = 2
+"""A round that adds at most this many new relevant papers is saturated: the search has stopped turning up much, so
+no further round is run and the verdict may count the Skeptic as done (doc 07 §4.1). It was 0 until 2026-11-28: with
+at most 3 rounds, a last round almost always still found a few papers, so the Skeptic was never saturated and no
+idea could be Supported. Its challenges are still answered (revising_novelty) before the loop ends."""
 SKEPTIC_RESULTS_PER_SOURCE = 20
 
 
@@ -100,7 +105,7 @@ class RoundOutcome:
 
     @property
     def saturated(self) -> bool:
-        return self.error is None and self.new_relevant == 0
+        return self.error is None and self.new_relevant <= SATURATION_MAX_NEW
 
 
 def _found_count():

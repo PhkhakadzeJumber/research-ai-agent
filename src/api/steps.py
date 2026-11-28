@@ -99,7 +99,7 @@ DOES = {
                "follows fixed rules in code: a part counts as the same only with a verified quote behind it.",
     "skeptic": "A second agent, the Skeptic, tries hard to find prior work that would kill the idea. It searches "
                "again with its own phrasings, reads what it finds and raises challenges, round after round, until a "
-               "round finds nothing new. Each challenge is then answered against the evidence.",
+               "round finds almost nothing new (2 new papers or fewer). Each challenge is then answered against the evidence.",
     "value": "Eureka checks whether the idea matters (who would use the result, and what it would change) and whether "
              "you can do it with your limits: your weeks, your compute and the data you can use. A hard limit can "
              "make a good idea not feasible for you.",

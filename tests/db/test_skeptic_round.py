@@ -66,7 +66,8 @@ async def test_a_round_finds_new_prior_work_and_challenges_the_gap(db_session):
 
     assert (outcome.round, outcome.searches, outcome.new_papers, outcome.new_relevant) == (1, 4, 2, 1)
     assert [paper.title for paper, _ in outcome.read] == ["New study A"]
-    assert outcome.next_step == "revising_novelty" and not outcome.saturated
+    # 1 new relevant paper is at most SATURATION_MAX_NEW: saturated, so no further round; its challenge is still answered
+    assert outcome.next_step == "revising_novelty" and outcome.saturated
 
     [stored] = (await db_session.execute(select(Challenge).where(Challenge.evaluation_id == evaluation_id))).scalars().all()
     assert (stored.round, stored.type, stored.statement_type, stored.same_on_facets) == (
@@ -82,7 +83,7 @@ async def test_a_round_finds_new_prior_work_and_challenges_the_gap(db_session):
     row = await evaluation(db_session, evaluation_id)
     assert row.step == "revising_novelty"
     assert row.counters["skeptic_rounds"] == [{"round": 1, "searches": 4, "new_papers": 2, "read": 1,
-                                               "challenges": 1, "new_relevant": 1, "saturated": False}]
+                                               "challenges": 1, "new_relevant": 1, "saturated": True}]
 
 
 async def test_a_round_that_finds_nothing_new_is_saturated(db_session):
@@ -135,3 +136,10 @@ async def test_coverage_counts_what_skeptic_rounds_add(db_session):
     # 21 papers from the main search + 2 from the Skeptic; 21 + 1 read (step 4.7a live run: stuck at the first 24)
     assert (funnel["unique"], funnel["screened"], funnel["relevant"], funnel["read"]) == (23, 23, 22, 22)
     assert funnel["retrieved"] == 23  # the fake source returns each paper once
+
+
+def test_a_round_is_saturated_when_it_adds_two_new_relevant_papers_or_fewer():
+    from src.ai.workflows.skeptic_round import SATURATION_MAX_NEW, RoundOutcome
+    assert SATURATION_MAX_NEW == 2
+    assert [RoundOutcome(round=1, new_relevant=n).saturated for n in (0, 2, 3, 6)] == [True, True, False, False]
+    assert RoundOutcome(round=1, new_relevant=0, error="the Skeptic failed").saturated is False  # a failed round never is

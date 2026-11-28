@@ -333,7 +333,7 @@ export function Skeptic({ log }: { log: SkepticLog | undefined }) {
   return (
     <Section title="Skeptic log">
       <p className="body-s text-ink-2">
-        {log.rounds.map((r) => `Round ${r.round}: ${r.new_relevant} new relevant papers, ${r.challenges} challenge${r.challenges === 1 ? "" : "s"}${r.saturated ? " (nothing new left)" : ""}`).join(" · ")}
+        {log.rounds.map((r) => `Round ${r.round}: ${r.new_relevant} new relevant papers, ${r.challenges} challenge${r.challenges === 1 ? "" : "s"}${r.saturated ? " (little new left)" : ""}`).join(" · ")}
       </p>
       {log.challenges.map((c) => (
         <div key={c.id} className="flex flex-col gap-2 border-t border-line pt-3">

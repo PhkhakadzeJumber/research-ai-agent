@@ -142,7 +142,7 @@ These are default values to tune with real runs. They're all configuration, not 
 
 **Stopping conditions:**
 
-- **Skeptic loop:** saturation (a round finds 0 new relevant papers), the round limit, or the budget runs out.
+- **Skeptic loop:** saturation (a round finds at most 2 new relevant papers, `SATURATION_MAX_NEW`; 0 until 2026-11-28), the round limit, or the budget runs out.
 - **Mode 2 overall:** the requested number of finalists is reached, or the budget is exhausted, or candidate generation is exhausted (replenish limit used).
 - **An account refusal stops the run.** *(As built after the step 6a.2 live check.)* When Anthropic refuses the account itself (a usage or spending limit, no credit, an invalid key), `src/llm.py` raises `LlmAccountError`. No step treats it as a one-off failure: the evaluation stops at that step, unchanged and not concluded, and `--continue` resumes it once access is back. Ordinary failures (a timed-out batch, an invalid answer) still degrade the step as before.
 - **Budget exhaustion is never silent.** The run finishes with what it has. Verdicts degrade to "insufficient evidence" or "needs further investigation" where coverage is low, and the report says which budget stopped it.
@@ -350,7 +350,7 @@ stateDiagram-v2
 
 **As built (step 4.6):** `assessing_novelty` runs A4 on the 12 closest read papers and stores the facet matrix (`facet_matches`), claims and their evidence; the novelty verdict is computed by the verdict engine from that evidence and the coverage snapshot. It is shown as *preliminary* until the Skeptic has run (step 4.7) and is frozen at `concluding` (step 4.9).
 
-**As built (step 4.7a):** each `skeptic_review` round stores its searches (origin `skeptic`, round n), screens and reads up to 5 new relevant papers, stores the challenges (claims they target become `challenged`), and records its saturation statistic (new relevant papers). With challenges or new relevant papers it moves to `revising_novelty`; with neither it is saturated and moves to `assessing_value_feasibility`. A failed Skeptic call degrades the step.
+**As built (step 4.7a):** each `skeptic_review` round stores its searches (origin `skeptic`, round n), screens and reads up to 5 new relevant papers, stores the challenges (claims they target become `challenged`), and records its saturation statistic (new relevant papers). With challenges or new relevant papers it moves to `revising_novelty`; with neither it moves to `assessing_value_feasibility`. **Since 2026-11-28** a round is saturated when it adds at most 2 new relevant papers (`SATURATION_MAX_NEW`, was 0): its challenges are still answered, but no further round follows. With 0, a third round almost always still found a few papers (the measured run: 15, 18, then 6), so the Skeptic was never saturated and no idea could be Supported; it also makes the loop stop sooner once the search runs dry, which saves a round's time and cost. A failed Skeptic call degrades the step.
 
 **As built (step 4.7b):** `revising_novelty` gives A4 its claims, the open challenges and the papers (the Skeptic's new ones marked), and stores the new matrix cells (existing cells are never overwritten). Code resolves each challenge: accepted (its claim becomes refuted), rebutted only with a verified quote (its claim becomes defended), otherwise unresolved and reported as a limitation. The loop returns to `skeptic_review` while rounds are left (light 1, full 3) and the last round wasn't saturated; otherwise it moves to `assessing_value_feasibility`.
 

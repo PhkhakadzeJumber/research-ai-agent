@@ -83,7 +83,7 @@ def _step_done(step: str, outcome: Any) -> str:
     if step == "skeptic_review":
         found = f"{outcome.new_relevant} new relevant {'paper' if outcome.new_relevant == 1 else 'papers'}"
         return (f"Skeptic round {outcome.round}: {found}, {_plural(len(outcome.challenges), 'challenge')}"
-                + (" (saturated: nothing new left to find)" if outcome.saturated else ""))
+                + (" (saturated: little new left to find)" if outcome.saturated else ""))
     if step == "revising_novelty":
         resolutions = list(getattr(outcome, "resolutions", {}).values())
         if resolutions:
