@@ -115,6 +115,8 @@ Paper reading dominates the cost. One paper read ≈ 3k input + 0.8k output toke
 
 The paper-analysis cache makes repeated runs in the same field much cheaper.
 
+**Measured (Mode 1):** all-Opus, before the 2026-11-29 speed-ups: **$3.51, 15 min 24 s** (step 3.x live run). All-Haiku test after them (2026-11-29): full evaluation **13 min 50 s, about $0.16** (search 2:43 -> 1:08), $0.23 and 19 min 20 s with the refinement's light evaluation; Haiku's Novelty Investigator ran out of output tokens, so all-Haiku is for testing the pipeline only. **Estimates for the launch mix** (Sonnet for reasoning, Haiku for screening, reading and mining): Mode 1 about **10–13 min, $1.00–1.20**; Mode 2 with 5 light evaluations and 3 finalists about **25–30 min, $4.50–5.50** (candidates in parallel), a small Mode 2 run about 22 min, $2. The site shows 10–13 and 20–30 min.
+
 ### 7.2 Decision to make (decided 2026-11-22: Haiku for the reader and screening, Sonnet for reasoning; doc 18 §5)
 
 **Whether to use a cheaper model** (e.g. Haiku 5.5) for the Paper Reader and relevance screening is a decision to make after measuring extraction quality on the 10 hand-labelled papers (doc 13). If the quality drop is small, the savings are large; if not, keep Opus.

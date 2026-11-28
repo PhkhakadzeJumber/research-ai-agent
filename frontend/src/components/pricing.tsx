@@ -114,8 +114,8 @@ function PlanCard({ name, price, per, note, features, action, dark = false }: {
 function CreditTable({ plans }: { plans: Plans }) {
   const per = (price: number) => Math.floor(plans.pro_monthly_credits / price);
   const rows: [string, number, string, string][] = [
-    ["Evaluate my idea", plans.prices.evaluate, "10–15 min", `${per(plans.prices.evaluate)} evaluations`],
-    ["Find me an idea", plans.prices.discover, "25–40 min", `${per(plans.prices.discover)} discover${per(plans.prices.discover) === 1 ? "y" : "ies"} + more`],
+    ["Evaluate my idea", plans.prices.evaluate, "10–13 min", `${per(plans.prices.evaluate)} evaluations`],
+    ["Find me an idea", plans.prices.discover, "20–30 min", `${per(plans.prices.discover)} discover${per(plans.prices.discover) === 1 ? "y" : "ies"} + more`],
     ["Research package", plans.prices.package, "~2 min", `${per(plans.prices.package)} packages`],
   ];
   return (

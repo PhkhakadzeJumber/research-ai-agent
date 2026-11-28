@@ -164,7 +164,7 @@ function EvaluateCard({ complexity, constraints, plan, verified }: Shared) {
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <MonoLabel>Mode 1</MonoLabel>
-        <Pill tone={plan?.plan === "free" ? "green" : "neutral"}>{[priceText(plan, "evaluate"), "10–15 min"].filter(Boolean).join(" · ")}</Pill>
+        <Pill tone={plan?.plan === "free" ? "green" : "neutral"}>{[priceText(plan, "evaluate"), "10–13 min"].filter(Boolean).join(" · ")}</Pill>
       </div>
       <h2 className="display-m">Evaluate my idea</h2>
       <p className="body-m text-ink-2">
@@ -270,7 +270,7 @@ function DiscoverCard({ complexity, constraints, plan }: Shared) {
     <Card dark className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <MonoLabel className="text-accent">Mode 2</MonoLabel>
-        <Pill tone="spark">{[priceText(plan, "discover"), "25–40 min"].filter(Boolean).join(" · ")}</Pill>
+        <Pill tone="spark">{[priceText(plan, "discover"), "20–30 min"].filter(Boolean).join(" · ")}</Pill>
       </div>
       <h2 className="display-m">Find me an idea</h2>
       <p className="body-m text-ink-3">

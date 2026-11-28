@@ -183,8 +183,8 @@ function ClarificationForm({ investigation, reading }: { investigation: Investig
             <MonoLabel className="text-accent">Next: {discover ? "discovery" : "full evaluation"}</MonoLabel>
             <p className="body-s text-ink-3">
               {investigation.credits.free
-                ? "Your free evaluation, 10–15 minutes. "
-                : `Up to ${priceLeft} more credits, ${discover ? "25–40" : "10–15"} minutes. `}
+                ? "Your free evaluation, 10–13 minutes. "
+                : `Up to ${priceLeft} more credits, ${discover ? "20–30" : "10–13"} minutes. `}
               You never pay more than the price shown; what it doesn&apos;t use comes back.
             </p>
             <ErrorNote error={answer.error} />

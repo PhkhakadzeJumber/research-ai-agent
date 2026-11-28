@@ -5,7 +5,7 @@
 - **A research workspace, not a chat.** Results are structured views: cards, matrices, evidence lists.
 - **Transparency.** Every verdict can be opened to see its evidence, its rule trace and the coverage behind it. Rejected candidates stay visible, with their reasons.
 - **Honest labels.** Evidence, interpretation, hypothesis and signal look visibly different. Abstract-only evidence and preprints carry badges.
-- **Progress is visible.** Runs take minutes; the user always sees what's happening.
+- **Progress is visible.** Runs take minutes (shown before starting, on Start and Pricing: Mode 1 10–13 min, Mode 2 20–30 min, estimates for the launch model mix; doc 08 §7.1); the user always sees what's happening.
 - **Clean and academic.** Clarity over decoration; no unnecessary animation.
 
 ## 2. Technology

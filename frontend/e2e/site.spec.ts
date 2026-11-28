@@ -73,8 +73,8 @@ test.describe("not logged in", () => {
 test("a free account sees its free evaluation, and discovery locked", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Your plan and credits" })).toContainText("Free");
-  await expect(page.getByText(/Free · \d left this month · 10–15 min|Free evaluation used · 10–15 min/)).toBeVisible();
-  await expect(page.getByText("Pro · 60 credits · 25–40 min")).toBeVisible();
+  await expect(page.getByText(/Free · \d left this month · 10–13 min|Free evaluation used · 10–13 min/)).toBeVisible();
+  await expect(page.getByText("Pro · 60 credits · 20–30 min")).toBeVisible();
   await expect(page.getByLabel("Field")).toBeDisabled();
   await page.getByRole("link", { name: "Upgrade to Pro →" }).click();
   await expect(page).toHaveURL(/\/pricing$/);
