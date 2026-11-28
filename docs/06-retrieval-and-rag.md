@@ -75,6 +75,8 @@ Passage retrieval for agents: hybrid (vector similarity + keyword full-text sear
 
 **arXiv share (item 3c, 2026-11-29):** arXiv asks for 3 s between requests, so an evaluation sends it only part of its query plan: 10 queries of a full evaluation, 6 of a light one (`ARXIV_QUERIES`), chosen round-robin over the plan's query kinds; OpenAlex, which indexes arXiv as well, gets every query (`SearchRequest.skip_sources`). A full plan's ~19 queries had cost about a minute of waiting on arXiv alone.
 
+**Screening speed (2026-11-29):** 8 batches of 25 papers at once (`SCREEN_CONCURRENCY`, was 4): same batches and prompts, half the waiting; not higher because of the API's requests-per-minute limit (a batch still refused after retries leaves its papers unscreened).
+
 **Screening as built (step 4.5):** every found paper is screened (not only the top ~60: on a small model, ~600 abstracts cost about 5 cents), and papers with neither abstract nor full text never take a reading slot; they're counted as relevant but unreadable.
 
 

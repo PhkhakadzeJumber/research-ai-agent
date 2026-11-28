@@ -49,10 +49,6 @@ PAID_STEPS = {EvaluationStep.PLANNING_QUERIES, EvaluationStep.SCREENING, Evaluat
 Report = Callable[[str, str, Any], Awaitable[None]]
 ShouldStop = Callable[[], bool]
 
-CANDIDATE_CONCURRENCY = 3
-"""Mode 2's light and full evaluations run this many candidates at once (item 3a) when the configured models are
-used; tests with scripted fake models run them one at a time (scripted answers come in a fixed order)."""
-
 current_candidate: ContextVar[uuid.UUID | None] = ContextVar("current_candidate", default=None)
 """The candidate whose evaluation the current task runs (set per parallel task), so progress lines name it."""
 

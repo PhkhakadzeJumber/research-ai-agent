@@ -43,7 +43,8 @@ from src.ai.workflows.prescreening import prescreen_step
 from src.ai.workflows.ranking import complete_results, ranked_results
 from src.ai.workflows.refining import refine_step
 from src.ai.workflows.routing import route_after_triage
-from src.ai.workflows.runner import CANDIDATE_CONCURRENCY, EvaluationModels, ShouldStop, current_candidate, run_evaluation
+from src.ai.workflows.runner import EvaluationModels, ShouldStop, current_candidate, run_evaluation
+from src.config import get_candidate_concurrency
 from src.ai.workflows.scouting import NothingToGround
 from src.ai.workflows.states import Mode, Stage
 from src.db.models import Investigation
@@ -70,12 +71,13 @@ class DriverModels:
     landscape_read_model: Any = None
     mine_model: Any = None
     candidate_concurrency: int | None = None
-    """Mode 2 candidates evaluated at once; None: CANDIDATE_CONCURRENCY with the configured models, 1 with fakes."""
+    """Mode 2 candidates evaluated at once; None: EUREKA_CANDIDATE_CONCURRENCY (default 3) with the configured models,
+    1 with fakes (tests' scripted answers come in a fixed order)."""
 
     def concurrency(self) -> int:
         if self.candidate_concurrency is not None:
             return self.candidate_concurrency
-        return CANDIDATE_CONCURRENCY if self.evaluation is None else 1
+        return get_candidate_concurrency() if self.evaluation is None else 1
 
 
 @dataclass(frozen=True)

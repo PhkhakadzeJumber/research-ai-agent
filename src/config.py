@@ -96,6 +96,30 @@ def get_settings() -> Settings:
     return load_settings(os.environ)
 
 
+DEFAULT_CANDIDATE_CONCURRENCY = 3
+
+
+def load_candidate_concurrency(environ: Mapping[str, str]) -> int:
+    """Mode 2 candidates evaluated at once (EUREKA_CANDIDATE_CONCURRENCY, 1-6, default 3; item 3a). 1 turns the
+    parallel evaluation off without a code change."""
+    raw = environ.get("EUREKA_CANDIDATE_CONCURRENCY", "").strip()
+    if not raw:
+        return DEFAULT_CANDIDATE_CONCURRENCY
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ConfigError(f"EUREKA_CANDIDATE_CONCURRENCY must be a whole number, got {raw!r}.") from None
+    if not 1 <= value <= 6:
+        raise ConfigError("EUREKA_CANDIDATE_CONCURRENCY must be between 1 and 6.")
+    return value
+
+
+@lru_cache(maxsize=1)
+def get_candidate_concurrency() -> int:
+    load_env_file()
+    return load_candidate_concurrency(os.environ)
+
+
 @dataclass(frozen=True)
 class RetrievalSettings:
     openalex_api_key: str | None = field(default=None, repr=False)

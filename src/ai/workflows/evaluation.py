@@ -325,7 +325,11 @@ async def retrieve_step(
 # "Supported" needs, so one failed reading doesn't drop below it (step 4.9).
 MAX_READ = {"light": 12, "full": 30}
 READ_THRESHOLD = 2  # scores 2 and 3 are worth reading; 1 and 0 never are
-SCREEN_CONCURRENCY = 4
+SCREEN_CONCURRENCY = 8
+"""Screening batches (25 papers each) sent at once. 8 since 2026-11-29 (was 4): a Mode 1 run's ~24 batches go in 3 waves
+instead of 6, about half the step's time (~60 s -> ~30 s on the measured run), with the same batches and prompts, so
+the same results. Not higher: Anthropic limits requests per minute (about 50 on small accounts), and a batch still
+refused after the SDK's retries leaves its papers unscreened."""
 
 
 @dataclass(frozen=True)

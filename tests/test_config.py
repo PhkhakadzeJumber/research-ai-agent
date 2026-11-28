@@ -134,3 +134,21 @@ def test_env_file_path_comes_from_eureka_env_file(monkeypatch, tmp_path):
     load_env_file()
     assert os.environ["EUREKA_TEST_ONLY_SETTING"] == "from-the-file"
     monkeypatch.delenv("EUREKA_TEST_ONLY_SETTING")
+
+
+def test_candidate_concurrency_defaults_to_three_and_can_be_turned_off():
+    from src.config import load_candidate_concurrency
+    assert load_candidate_concurrency({}) == 3
+    assert load_candidate_concurrency({"EUREKA_CANDIDATE_CONCURRENCY": "1"}) == 1  # parallel evaluation off
+    for bad in ("0", "7", "three"):
+        with pytest.raises(ConfigError):
+            load_candidate_concurrency({"EUREKA_CANDIDATE_CONCURRENCY": bad})
+
+
+def test_mode_2_runs_candidates_in_parallel_only_with_the_configured_models(monkeypatch):
+    from src.ai.workflows import driver
+    from src.ai.workflows.runner import EvaluationModels
+    monkeypatch.setattr(driver, "get_candidate_concurrency", lambda: 3)
+    assert driver.DriverModels().concurrency() == 3
+    assert driver.DriverModels(evaluation=EvaluationModels()).concurrency() == 1  # tests' fakes: one at a time
+    assert driver.DriverModels(candidate_concurrency=2).concurrency() == 2
