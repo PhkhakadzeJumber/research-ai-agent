@@ -25,10 +25,10 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 
 from src.ai.evidence.ranking import Standing, ranking_key
-from src.ai.workflows.concluding import triage_candidate
 from src.ai.workflows.evaluation import Sessions, begin_evaluation
 from src.ai.workflows.routing import FULL_LIMIT, full_evaluations_done
-from src.ai.workflows.runner import EvaluationModels, Report, ShouldStop, run_evaluation
+from src.ai.workflows.light_evaluation import _triage_finished
+from src.ai.workflows.runner import EvaluationModels, Report, ShouldStop, evaluate_candidates
 from src.ai.workflows.states import CandidateStatus, Stage
 from src.ai.workflows.transitions import StaleState, advance_investigation, set_candidate_status, start_evaluation
 from src.db.models import (
@@ -137,7 +137,9 @@ async def full_evaluation_step(
     report: Report | None = None,
     on_candidate: Callable[[Candidate, int, int], Awaitable[None]] | None = None,
     should_stop: ShouldStop | None = None,
+    concurrency: int = 1,
 ) -> FullOutcome:
+    """The finalists' full evaluations, `concurrency` at a time (1 by default; real runs 3, item 3a)."""
     outcome = FullOutcome()
     async with sessions() as session:
         investigation = await session.get(Investigation, investigation_id)
@@ -150,24 +152,18 @@ async def full_evaluation_step(
             outcome.chosen = await choose_for_full(session, investigation)
             waiting = outcome.chosen
 
-    for number, candidate in enumerate(waiting, start=1):
-        if on_candidate is not None:
-            await on_candidate(candidate, number, len(waiting))
+    async def start(candidate: Candidate) -> uuid.UUID:
         async with sessions() as session:
             full = await _latest(session, candidate.id, "full")
         if full is None or full.status == "failed":
-            evaluation_id = await upgrade_evaluation(sessions, candidate.id)
-        else:
-            evaluation_id = full.id
-        result = await run_evaluation(sessions, evaluation_id, investigation_id, models=models,
-                                      search_factory=search_factory, report=report, should_stop=should_stop)
-        if result.ended not in ("done", "partial"):
-            outcome.stopped, outcome.stopped_at = result.ended, f"{candidate.title}: {result.step}"
-            return outcome
-        async with sessions() as session:
-            decision = await triage_candidate(session, candidate.id, evaluation_id,
-                                              expected_from=CandidateStatus.FULL_EVALUATING)
-            outcome.triaged.append((await session.get(Candidate, candidate.id), decision))
+            return await upgrade_evaluation(sessions, candidate.id)
+        return full.id
+
+    runs = await evaluate_candidates(sessions, investigation_id, waiting, start, concurrency=concurrency, models=models,
+                                     search_factory=search_factory, report=report, on_candidate=on_candidate,
+                                     should_stop=should_stop)
+    if await _triage_finished(sessions, runs, outcome, CandidateStatus.FULL_EVALUATING):
+        return outcome
 
     async with sessions() as session:
         await advance_investigation(session, investigation_id, to=Stage.TRIAGE, expected_from=Stage.FULL_EVALUATION)

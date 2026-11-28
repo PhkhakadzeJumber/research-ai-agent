@@ -123,11 +123,13 @@ def describe(event: Event) -> list[Entry]:
     d, kind = event.data, event.kind
     if kind in ("idea_step", "loop_step"):
         step = d["step"]
+        candidate_id = d.get("candidate_id")  # Mode 2's parallel candidates: whose step this was
         if d["phase"] == "start":
-            return [Entry("step_started", STEP_LABELS.get(step, step.replace("_", " ")), step=step)]
+            return [Entry("step_started", STEP_LABELS.get(step, step.replace("_", " ")), step=step,
+                          candidate_id=candidate_id)]
         failed = step == "retrieving" and d["outcome"].failed
         return [Entry("error" if failed else "step_done", _step_done(step, d["outcome"]), step=step,
-                      data=_step_numbers(step, d["outcome"]))]
+                      data=_step_numbers(step, d["outcome"]), candidate_id=candidate_id)]
     if kind == "evaluation_started":
         return [Entry("stage", "Full evaluation of your idea started", stage=Stage.FULL_EVALUATION,
                       data={"evaluation_id": str(d["evaluation_id"])})]

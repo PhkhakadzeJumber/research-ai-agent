@@ -195,6 +195,9 @@ class SearchRequest:
     sort by citations (arXiv has no citation counts) falls back to relevance (step 5.1b)."""
     min_citations: int | None = None
     """Only papers cited at least this often. Sources without citation counts (arXiv) ignore it."""
+    skip_sources: tuple[str, ...] = ()
+    """Sources not to send this request to (item 3c: arXiv asks for 3 s between requests, so an evaluation sends it
+    only part of its plan; the other sources get every query)."""
 
     def __post_init__(self) -> None:
         query = collapse_whitespace(self.query or "")

@@ -1,7 +1,7 @@
 """Light evaluation of the pre-screened candidates (Mode 2, stage `light_evaluation`, step 5.4).
 
 light_evaluation_step(sessions, investigation_id) takes the candidates in `light_evaluating`,
-in their pre-screening order, one at a time:
+in their pre-screening order, `concurrency` at a time (1 by default; real runs 3, item 3a):
   1. it starts (or resumes) a light evaluation: the same steps as Mode 1's full evaluation, at
      depth light (doc 05 §1: fewer searches, up to 12 papers read, one Skeptic round), through
      the shared runner (src/ai/workflows/runner.py). Papers already in the library, such as the
@@ -28,7 +28,7 @@ from sqlalchemy import select
 from src.ai.evidence.verdicts import LABELS
 from src.ai.workflows.concluding import triage_candidate
 from src.ai.workflows.evaluation import Sessions, begin_evaluation
-from src.ai.workflows.runner import EvaluationModels, Report, ShouldStop, run_evaluation
+from src.ai.workflows.runner import EvaluationModels, Report, ShouldStop, evaluate_candidates
 from src.ai.workflows.states import CandidateStatus, Stage
 from src.ai.workflows.transitions import StaleState, advance_investigation
 from src.db.models import Candidate, Investigation, TriageDecision
@@ -65,6 +65,7 @@ async def light_evaluation_step(
     report: Report | None = None,
     on_candidate: Callable[[Candidate, int, int], Awaitable[None]] | None = None,
     should_stop: ShouldStop | None = None,
+    concurrency: int = 1,
 ) -> LightOutcome:
     async with sessions() as session:
         investigation = await session.get(Investigation, investigation_id)
@@ -72,28 +73,41 @@ async def light_evaluation_step(
             raise StaleState(f"Investigation {investigation_id} isn't at light_evaluation.")
     outcome = LightOutcome()
     waiting = await _waiting(sessions, investigation_id)
-    for number, candidate in enumerate(waiting, start=1):
-        if on_candidate is not None:
-            await on_candidate(candidate, number, len(waiting))
+
+    async def start(candidate: Candidate) -> uuid.UUID:
         async with sessions() as session:
             evaluation = await latest_evaluation(session, candidate.id)
         if evaluation is None or evaluation.status == "failed":
-            evaluation_id = await begin_evaluation(sessions, candidate.id, depth=LIGHT)
-        else:
-            evaluation_id = evaluation.id
-        result = await run_evaluation(sessions, evaluation_id, investigation_id, models=models,
-                                      search_factory=search_factory, report=report, should_stop=should_stop)
-        if result.ended not in ("done", "partial"):
-            outcome.stopped, outcome.stopped_at = result.ended, f"{candidate.title}: {result.step}"
-            return outcome
-        async with sessions() as session:
-            decision = await triage_candidate(session, candidate.id, evaluation_id,
-                                              expected_from=CandidateStatus.LIGHT_EVALUATING)
-            outcome.triaged.append((await session.get(Candidate, candidate.id), decision))
+            return await begin_evaluation(sessions, candidate.id, depth=LIGHT)
+        return evaluation.id
+
+    runs = await evaluate_candidates(sessions, investigation_id, waiting, start, concurrency=concurrency, models=models,
+                                     search_factory=search_factory, report=report, on_candidate=on_candidate,
+                                     should_stop=should_stop)
+    if await _triage_finished(sessions, runs, outcome, CandidateStatus.LIGHT_EVALUATING):
+        return outcome
 
     async with sessions() as session:
         await advance_investigation(session, investigation_id, to=Stage.TRIAGE, expected_from=Stage.LIGHT_EVALUATION)
     return outcome
+
+
+async def _triage_finished(sessions: Sessions, runs, outcome, expected_from: str) -> bool:
+    """Triages every candidate whose evaluation ended (in the candidates' order) and notes the first one that stopped
+    short; True if any did (the stage then stays, to be resumed)."""
+    for run in runs:
+        if run.result is not None and run.result.ended in ("done", "partial"):
+            async with sessions() as session:
+                decision = await triage_candidate(session, run.candidate.id, run.evaluation_id,
+                                                  expected_from=expected_from)
+                outcome.triaged.append((await session.get(Candidate, run.candidate.id), decision))
+    for run in runs:
+        if run.result is not None and run.result.ended not in ("done", "partial") and outcome.stopped is None:
+            outcome.stopped, outcome.stopped_at = run.result.ended, f"{run.candidate.title}: {run.result.step}"
+    if outcome.stopped is None and any(run.result is None for run in runs):  # not started: the run was asked to stop
+        first = next(run for run in runs if run.result is None)
+        outcome.stopped, outcome.stopped_at = "stopped", f"{first.candidate.title}: not started"
+    return outcome.stopped is not None
 
 
 def short_step_line(step: str, outcome: Any) -> str | None:

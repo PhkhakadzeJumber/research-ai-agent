@@ -121,6 +121,8 @@ The paper-analysis cache makes repeated runs in the same field much cheaper.
 
 ### 7.3 Controls
 
+- **The Skeptic's searches at medium effort (item 3b, 2026-11-29):** writing its search queries runs at most at effort medium (`QUERY_EFFORT`, `src/ai/agents/skeptic.py`); judging the evidence and writing challenges keeps the role's effort (high). Faster and cheaper on every round.
+
 - A per-investigation cost cap (doc 05), enforced in the before-model callback.
 - Effort per role (lower effort = fewer tokens).
 - Caching, and the paper-analysis cache.

@@ -135,7 +135,8 @@ class LiteratureSearch:
         return tuple(source.name for source in self._sources)
 
     async def search(self, request: SearchRequest) -> SearchResult:
-        return await search_sources(self._sources, request, timeout=self._timeout)
+        sources = [s for s in self._sources if s.name not in request.skip_sources] or list(self._sources)
+        return await search_sources(sources, request, timeout=self._timeout)
 
     async def __aenter__(self) -> LiteratureSearch:
         return self

@@ -354,3 +354,12 @@ async def test_the_command_resumes_where_the_evaluation_stopped(db_session, caps
     assert "Planning the searches" not in capsys.readouterr().out
     assert (await db_session.get(Candidate, (await db_session.get(Evaluation, evaluation_id)).candidate_id))
     assert (await db_session.get(Investigation, investigation.id)).stage == "results_ready"  # ran to the end
+
+
+def test_arxiv_gets_a_varied_part_of_the_plan():
+    # item 3c: round-robin over the query kinds, in plan order, up to the limit
+    from src.ai.workflows.evaluation import arxiv_query_indexes
+    kinds = ["terms", "terms", "terms", "older", "older", "facet", "domain", "domain"]
+    assert arxiv_query_indexes(kinds, 4) == {0, 3, 5, 6}
+    assert arxiv_query_indexes(kinds, 6) == {0, 3, 5, 6, 1, 4}
+    assert arxiv_query_indexes(kinds, 20) == set(range(8))

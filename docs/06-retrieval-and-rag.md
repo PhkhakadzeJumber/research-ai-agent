@@ -73,6 +73,8 @@ Passage retrieval for agents: hybrid (vector similarity + keyword full-text sear
 
 **Dedup as built (steps 1.6, 2.x, 4.5b):** records are the same work if they share any external ID, or (rule 2) if their normalized titles are ≥95% similar (≥4 words), their years at most 1 apart and their first authors' surnames equal. Rule 2 never merges two different arXiv IDs or two different *published* DOIs (a conference paper and its journal extension stay separate), but DOIs of arXiv and of versioned repositories (Zenodo, Figshare: one DOI per version) don't count as conflicting. Each query's results are deduplicated in memory; `upsert_paper` applies the same rules against stored papers, so versions found by different queries end up as one paper (the step 4.5 live run had one Zenodo preprint four times). Near-identical titles (one word changed between versions) are deliberately not merged: fuzzier matching would risk hiding a different paper.
 
+**arXiv share (item 3c, 2026-11-29):** arXiv asks for 3 s between requests, so an evaluation sends it only part of its query plan: 10 queries of a full evaluation, 6 of a light one (`ARXIV_QUERIES`), chosen round-robin over the plan's query kinds; OpenAlex, which indexes arXiv as well, gets every query (`SearchRequest.skip_sources`). A full plan's ~19 queries had cost about a minute of waiting on arXiv alone.
+
 **Screening as built (step 4.5):** every found paper is screened (not only the top ~60: on a small model, ~600 abstracts cost about 5 cents), and papers with neither abstract nor full text never take a reading slot; they're counted as relevant but unreadable.
 
 

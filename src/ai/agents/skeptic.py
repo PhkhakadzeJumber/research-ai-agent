@@ -18,7 +18,7 @@ Skeptic's interpretation.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from src.ai.agents.novelty_investigator import CheckedQuote, check_quote
@@ -31,7 +31,7 @@ from src.ai.context import (
 )
 from src.ai.prompts import system_prompt
 from src.ai.schemas.skeptic import ChallengeSetOutput, SkepticQueriesOutput
-from src.config import RoleLlmSettings
+from src.config import RoleLlmSettings, get_role_llm_settings
 from src.llm import LlmCallRecord, run_structured
 
 ROLE = "skeptic"
@@ -69,6 +69,20 @@ class ChallengeReading:
     prompt_version: str = ""
 
 
+QUERY_EFFORT = "medium"
+"""Writing the Skeptic's searches is a lighter task than judging the evidence: it runs at most at this effort (the
+role's own effort, high by default, stays for write_challenges). Faster and cheaper on every round (item 3b)."""
+_EFFORT_ORDER = ("low", "medium", "high", "xhigh", "max")
+
+
+def query_settings(settings: RoleLlmSettings | None) -> RoleLlmSettings:
+    """The Skeptic's settings for writing its searches: its effort capped at QUERY_EFFORT (never raised)."""
+    settings = settings or get_role_llm_settings(ROLE)
+    if settings.effort in _EFFORT_ORDER and _EFFORT_ORDER.index(settings.effort) > _EFFORT_ORDER.index(QUERY_EFFORT):
+        return replace(settings, effort=QUERY_EFFORT)
+    return settings
+
+
 async def plan_attack(
     candidate: CandidateForPlanning,
     claims: tuple[ClaimForSkeptic, ...],
@@ -82,7 +96,7 @@ async def plan_attack(
     result = await run_structured(
         ROLE, system=system.text, prompt_version=system.version_id,
         user_message=render_skeptic_queries(candidate, claims, verdict, examined),
-        output_schema=SkepticQueriesOutput, settings=settings, model=model, cache=PROMPT_CACHE,
+        output_schema=SkepticQueriesOutput, settings=query_settings(settings), model=model, cache=PROMPT_CACHE,
     )
     return AttackPlan(result.output, result.records, system.version_id)
 

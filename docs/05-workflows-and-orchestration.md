@@ -18,6 +18,8 @@ Both workflows call the same evaluation routine on a candidate, at one of two de
 | 8. Verify + verdicts (C4) | Yes | Yes |
 | Output | Verdicts + reasons (enough for triage) | Verdicts + full evidence, ready for a research package |
 
+**As built (item 3a, 2026-11-29):** Mode 2's light evaluations and the finalists' full evaluations run **3 candidates at once** (`CANDIDATE_CONCURRENCY`, `src/ai/workflows/runner.py` `evaluate_candidates`) when the configured models are used; tests with scripted fake models run them one at a time. The candidates share one search, so each source keeps one rate limiter (arXiv's 3 s holds across them); once one stops short (budget, failure, a stop), no new one starts and the stage is resumed later; each progress line carries its candidate. Costs are added to the investigation with one atomic update, so parallel runs can't lose each other's costs; the cost cap is checked before each paid step, so parallel runs can pass it by at most the steps already under way.
+
 Results are stored on the candidate. A candidate that passes light evaluation is **upgraded** to full evaluation. Upgrading reuses everything already gathered and only adds more search, reading and Skeptic rounds.
 
 ## 2. Workflow A: Evaluate My Research Idea

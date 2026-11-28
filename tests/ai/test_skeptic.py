@@ -111,3 +111,12 @@ def test_limits_fit_what_the_skeptic_writes_well():
 def test_ten_word_queries_are_fine_now():
     ten = "one two three four five six seven eight nine ten"
     assert SkepticQueriesOutput.model_validate(queries(ten, "d e f", "g h i", "j k l")).queries[0].text == ten
+
+
+def test_the_skeptic_writes_its_searches_at_medium_effort_at_most():
+    # item 3b: judging the evidence keeps the role's effort; writing searches is capped at medium, never raised
+    from src.ai.agents.skeptic import query_settings
+    from src.config import RoleLlmSettings
+    assert query_settings(RoleLlmSettings("skeptic", "m", "high", 4096)).effort == "medium"
+    assert query_settings(RoleLlmSettings("skeptic", "m", "max", 4096)).effort == "medium"
+    assert query_settings(RoleLlmSettings("skeptic", "m", "low", 4096)).effort == "low"

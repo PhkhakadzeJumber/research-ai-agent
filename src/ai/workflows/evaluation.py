@@ -102,6 +102,23 @@ Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 # Results per query per source. In the step 4.4 live run OpenAlex returned the full 20
 # for every query, so the cap, not the source, decided how much was seen.
 PER_SOURCE_LIMIT = {"light": 20, "full": 30}
+ARXIV_QUERIES = {"light": 6, "full": 10}
+"""How many of the plan's queries also go to arXiv (item 3c). arXiv asks for 3 s between requests, so the ~19 queries of
+a full plan cost about a minute of waiting there alone; OpenAlex (which indexes arXiv too) gets every query. The ones
+sent to arXiv are spread over the plan's kinds (terminology, older terms, single facets, other domains)."""
+
+
+def arxiv_query_indexes(kinds: list[str], limit: int) -> set[int]:
+    """The positions of the queries that also go to arXiv: round-robin over the query kinds, in plan order."""
+    by_kind: dict[str, list[int]] = {}
+    for index, kind in enumerate(kinds):
+        by_kind.setdefault(kind, []).append(index)
+    chosen: list[int] = []
+    while len(chosen) < min(limit, len(kinds)):
+        for indexes in by_kind.values():
+            if indexes and len(chosen) < limit:
+                chosen.append(indexes.pop(0))
+    return set(chosen)
 SEARCH_CONCURRENCY = 4
 FALLBACK_WORDS = 8
 
@@ -260,14 +277,17 @@ async def retrieve_step(
         investigation_id = candidate.investigation_id
         plan = QueryPlanOutput.model_validate(evaluation.query_plan)
         limit = PER_SOURCE_LIMIT[evaluation.depth]
+        arxiv_share = ARXIV_QUERIES.get(evaluation.depth, 10)
 
     limiter = asyncio.Semaphore(concurrency)
+    to_arxiv = arxiv_query_indexes([q.kind for q in plan.queries], arxiv_share)
 
-    async def run(query: PlannedQuery) -> SearchResult:
+    async def run(index: int, query: PlannedQuery) -> SearchResult:
         async with limiter:
-            return await search.search(SearchRequest(query=query.text, year_from=query.year_from, limit=limit))
+            return await search.search(SearchRequest(query=query.text, year_from=query.year_from, limit=limit,
+                                                     skip_sources=() if index in to_arxiv else ("arxiv",)))
 
-    results = await asyncio.gather(*(run(query) for query in plan.queries))
+    results = await asyncio.gather(*(run(n, query) for n, query in enumerate(plan.queries)))
 
     save_errors = 0
     for query, result in zip(plan.queries, results):

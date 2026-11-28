@@ -182,3 +182,16 @@ def test_default_sources_are_openalex_and_arxiv(monkeypatch):
         return names
 
     assert asyncio.run(go()) == ("openalex", "arxiv")
+
+
+@pytest.mark.anyio
+async def test_a_request_can_skip_a_source():
+    # item 3c: an evaluation sends arXiv only part of its plan; the other sources still get the query
+    search = LiteratureSearch([FakeSource("openalex", [paper("a1")]), FakeSource("arxiv", [paper("b1")])])
+    result = await search.search(SearchRequest(query="rag hallucination", skip_sources=("arxiv",)))
+    assert [r.source for r in result.reports] == ["openalex"] and len(result.papers) == 1
+    both = await search.search(REQUEST)
+    assert [r.source for r in both.reports] == ["openalex", "arxiv"]
+    # skipping every source would search nothing: it searches them all instead
+    everything = await search.search(SearchRequest(query="rag", skip_sources=("openalex", "arxiv")))
+    assert len(everything.reports) == 2

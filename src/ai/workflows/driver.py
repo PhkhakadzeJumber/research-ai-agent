@@ -43,7 +43,7 @@ from src.ai.workflows.prescreening import prescreen_step
 from src.ai.workflows.ranking import complete_results, ranked_results
 from src.ai.workflows.refining import refine_step
 from src.ai.workflows.routing import route_after_triage
-from src.ai.workflows.runner import EvaluationModels, ShouldStop, run_evaluation
+from src.ai.workflows.runner import CANDIDATE_CONCURRENCY, EvaluationModels, ShouldStop, current_candidate, run_evaluation
 from src.ai.workflows.scouting import NothingToGround
 from src.ai.workflows.states import Mode, Stage
 from src.db.models import Investigation
@@ -69,6 +69,13 @@ class DriverModels:
     landscape_screen_model: Any = None
     landscape_read_model: Any = None
     mine_model: Any = None
+    candidate_concurrency: int | None = None
+    """Mode 2 candidates evaluated at once; None: CANDIDATE_CONCURRENCY with the configured models, 1 with fakes."""
+
+    def concurrency(self) -> int:
+        if self.candidate_concurrency is not None:
+            return self.candidate_concurrency
+        return CANDIDATE_CONCURRENCY if self.evaluation is None else 1
 
 
 @dataclass(frozen=True)
@@ -227,7 +234,8 @@ async def _evaluation_callbacks(run: _Run, phase: str):
         await run.emit(Event(f"{phase}_candidate", {"candidate": candidate, "number": number, "total": total}))
 
     async def report(step, step_phase, outcome) -> None:
-        await run.emit(Event("loop_step", {"step": step, "phase": step_phase, "outcome": outcome}))
+        await run.emit(Event("loop_step", {"step": step, "phase": step_phase, "outcome": outcome,
+                                           "candidate_id": current_candidate.get()}))
 
     return on_candidate, report
 
@@ -236,7 +244,8 @@ async def _light_evaluation(run: _Run) -> Ended | None:
     on_candidate, report = await _evaluation_callbacks(run, "light")
     outcome = await light_evaluation_step(run.sessions, run.investigation_id, models=run.models.evaluation,
                                           search_factory=run.models.search_factory, report=report,
-                                          on_candidate=on_candidate, should_stop=run.should_stop)
+                                          on_candidate=on_candidate, should_stop=run.should_stop,
+                                          concurrency=run.models.concurrency())
     await run.emit(Event("light_done", {"outcome": outcome}))
     return await run.loop_stop(outcome, "light evaluation")
 
@@ -317,7 +326,8 @@ async def _full_evaluation(run: _Run) -> Ended | None:
     on_candidate, report = await _evaluation_callbacks(run, "full")
     outcome = await full_evaluation_step(run.sessions, run.investigation_id, models=run.models.evaluation,
                                          search_factory=run.models.search_factory, report=report,
-                                         on_candidate=on_candidate, should_stop=run.should_stop)
+                                         on_candidate=on_candidate, should_stop=run.should_stop,
+                                         concurrency=run.models.concurrency())
     await run.emit(Event("full_done", {"outcome": outcome}))
     return await run.loop_stop(outcome, "full evaluation")
 

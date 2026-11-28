@@ -17,8 +17,10 @@ fields mean the configured models.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
@@ -46,6 +48,30 @@ PAID_STEPS = {EvaluationStep.PLANNING_QUERIES, EvaluationStep.SCREENING, Evaluat
 
 Report = Callable[[str, str, Any], Awaitable[None]]
 ShouldStop = Callable[[], bool]
+
+CANDIDATE_CONCURRENCY = 3
+"""Mode 2's light and full evaluations run this many candidates at once (item 3a) when the configured models are
+used; tests with scripted fake models run them one at a time (scripted answers come in a fixed order)."""
+
+current_candidate: ContextVar[uuid.UUID | None] = ContextVar("current_candidate", default=None)
+"""The candidate whose evaluation the current task runs (set per parallel task), so progress lines name it."""
+
+
+class SharedSearch:
+    """One search for several evaluations at once: every source keeps one rate limiter (arXiv's 3 s between requests
+    holds across the parallel candidates), and it is closed once, by its owner, not after each step."""
+
+    def __init__(self, search: Any) -> None:
+        self.search = search
+
+    def __call__(self) -> SharedSearch:
+        return self
+
+    async def __aenter__(self) -> Any:
+        return self.search
+
+    async def __aexit__(self, *exc_info: object) -> None:
+        return None
 """Asked before every step: True stops the run there, unchanged, so it can be resumed (the API's Stop, step 9b)."""
 
 
@@ -153,3 +179,67 @@ async def _run_step(sessions: Sessions, evaluation_id: uuid.UUID, step: str, mod
     else:
         raise ValueError(f"Evaluation {evaluation_id} is at {step}, which the runner can't run.")
     return outcome
+
+
+@dataclass
+class CandidateRun:
+    candidate: Any
+    evaluation_id: uuid.UUID | None = None
+    result: RunResult | None = None
+    """None: not started (another candidate had stopped, or the run was asked to stop)."""
+
+
+async def evaluate_candidates(
+    sessions: Sessions,
+    investigation_id: uuid.UUID,
+    candidates: Sequence[Any],
+    start: Callable[[Any], Awaitable[uuid.UUID]],
+    *,
+    concurrency: int = 1,
+    models: EvaluationModels | None = None,
+    search_factory=None,
+    report: Report | None = None,
+    on_candidate: Callable[[Any, int, int], Awaitable[None]] | None = None,
+    should_stop: ShouldStop | None = None,
+) -> list[CandidateRun]:
+    """Runs the candidates' evaluations, `concurrency` at a time (item 3a), and returns them in the given order.
+
+    `start(candidate)` gives the evaluation to run (a new one or the one to resume). Once one stops short (budget,
+    failure, a stop request), the candidates not started yet are left for the next run; the ones already running
+    finish their current work. With the configured searches, all candidates share one search (one rate limiter per
+    source). An exception from one evaluation is raised after the others have ended."""
+    shared = None
+    factory = search_factory
+    if factory is None:
+        shared = LiteratureSearch.from_settings(cache=DbResponseCache(sessions))
+        factory = SharedSearch(shared)
+    limiter = asyncio.Semaphore(max(1, concurrency))
+    halted = False
+
+    async def one(number: int, candidate: Any) -> CandidateRun:
+        nonlocal halted
+        async with limiter:
+            if halted or (should_stop is not None and should_stop()):
+                return CandidateRun(candidate)
+            token = current_candidate.set(candidate.id)
+            try:
+                if on_candidate is not None:
+                    await on_candidate(candidate, number, len(candidates))
+                evaluation_id = await start(candidate)
+                result = await run_evaluation(sessions, evaluation_id, investigation_id, models=models,
+                                              search_factory=factory, report=report, should_stop=should_stop)
+            finally:
+                current_candidate.reset(token)
+            if result.ended not in ("done", "partial"):
+                halted = True
+            return CandidateRun(candidate, evaluation_id, result)
+
+    try:
+        runs = await asyncio.gather(*(one(n, c) for n, c in enumerate(candidates, start=1)), return_exceptions=True)
+    finally:
+        if shared is not None:
+            await shared.aclose()
+    for run in runs:
+        if isinstance(run, BaseException):
+            raise run
+    return list(runs)
