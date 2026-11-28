@@ -19,6 +19,7 @@ references, the recommendation) and the Skeptic's unresolved challenges, which a
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -269,6 +270,69 @@ def _statement_lines(items: list[dict], papers: dict[uuid.UUID, Paper], claims: 
     return lines
 
 
+def timeline_phases(value: dict | None) -> list[dict]:
+    """The feasibility timeline as consecutive weeks: [{"phase", "weeks", "first_week", "last_week"}] (step 7b).
+
+    From the phases the Value & Feasibility evaluator gave (stored with the evaluation); a phase of 1.5 weeks after
+    one of 2 runs from week 3 to week 4."""
+    phases, start = [], 0.0
+    for item in ((value or {}).get("feasibility") or {}).get("timeline") or []:
+        weeks = float(item.get("weeks") or 0)
+        if weeks <= 0:
+            continue
+        end = start + weeks
+        phases.append({"phase": item.get("phase", ""), "weeks": weeks, "first_week": int(start) + 1,
+                       "last_week": max(int(start) + 1, -int(-end // 1))})
+        start = end
+    return phases
+
+
+def first_sentence(text: str, limit: int = 220) -> str:
+    """The first sentence of a written statement, at most `limit` characters (cut at a word, with "…")."""
+    text = re.split(r"(?<!et al\.)(?<!e\.g\.)(?<!i\.e\.)(?<!vs\.)(?<=[.!?])\s+(?=[A-Z\"(])", text.strip())[0]
+    if len(text) > limit:
+        text = re.sub(r"[\s,;:(]+\S*$", "", text[:limit]) + "…"
+    return text
+
+
+def week_range(phase: dict) -> str:
+    """"Week 3" or "Weeks 1-2"."""
+    first, last = phase["first_week"], phase["last_week"]
+    return f"Week {first}" if first == last else f"Weeks {first}–{last}"
+
+
+async def package_glance(session, package: ResearchPackage, sections: list[dict]) -> list[dict]:
+    """The plan on one page (step 7b): [{"key", "value"}] for Question, Recommendation, Contribution, Method, Data and
+    Time, written by code from the package's own sections, the frozen verdicts and the stored timeline. Rows with
+    nothing to say are left out."""
+    by_number = {s["number"]: s for s in sections}
+    evaluation = await session.get(Evaluation, package.evaluation_id)
+    frozen = await stored_verdicts(session, evaluation.id)
+    value = evaluation.value_feasibility or {}
+    rows = []
+
+    def add(key: str, text: str | None) -> None:
+        if text:
+            rows.append({"key": key, "value": text})
+
+    add("Question", next(iter(by_number.get(3, {}).get("items") or []), None))
+    rec = frozen.get("recommendation")
+    if rec:
+        parts = [f"{name}: {LABELS.get(v.category, v.category)}" for name in ("novelty", "significance", "feasibility")
+                 if (v := frozen.get(name))]
+        add("Recommendation", " · ".join([LABELS.get(rec.category, rec.category), *parts]))
+    written = package.sections
+    add("Contribution", next((first_sentence(s["text"]) for s in written.get("contribution", []) if s.get("text")), None))
+    add("Method", next((first_sentence(s["text"]) for s in written.get("methodology", []) if s.get("text")), None))
+    add("Data", " · ".join(f"{d['name']} ({d['status'].replace('_', ' ')})" for d in value.get("data_checks", [])))
+    timeline = value.get("timeline") or {}
+    total, available = timeline.get("total_weeks"), timeline.get("available_weeks")
+    if total:
+        add("Time", f"{total:g} weeks" + ("" if not available else f", within your {available:g} available"
+                                          if total <= available else f"; only {available:g} available"))
+    return rows
+
+
 async def package_sections(session, package: ResearchPackage) -> list[dict]:
     """All 17 sections (doc 02 §5): {"number", "title", "status", "items": [str]}."""
     s = package.sections
@@ -342,6 +406,7 @@ async def package_sections(session, package: ResearchPackage) -> list[dict]:
          "items": [f"Feasibility: {feas}", *feas_trace,
                    *([f"Timeline: {timeline.get('total_weeks')} weeks (available: {timeline.get('available_weeks')})"]
                      if timeline else []),
+                   *(f"{week_range(p)}: {p['phase']}" for p in timeline_phases(value)),
                    *(f"Blocking: {b}" for b in feasibility.get("blocking_requirements", []))]},
         {"number": 15, "title": "Limitations and risks", "status": "mixed, labelled", "items": limitations},
         {"number": 16, "title": "References", "status": "verified metadata, rendered from the database",

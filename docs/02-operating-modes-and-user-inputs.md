@@ -149,6 +149,8 @@ Saved per user so it doesn't have to be re-entered. Can be edited per investigat
 
 ## 5. The research package (what Eureka delivers per strong candidate)
 
+**As built (step 7b):** the package also opens with **"At a glance"**, the plan on one page written by code (question, recommendation and verdicts, contribution, method, data, time with a week-by-week timeline from the feasibility phases), and section 14 lists the phases by week. No extra AI call: it comes from the sections and the evaluation.
+
 Each section shows its producer and its evidence status. In the UI, every section shows whether its content is **retrieved evidence**, **agent interpretation**, or **hypothesis**.
 
 | # | Section | Produced by | Evidence status |

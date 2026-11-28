@@ -4663,6 +4663,25 @@
     ],
     "title": "FieldBriefReading"
    },
+   "GlanceRow": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "value": {
+      "type": "string",
+      "title": "Value"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "key",
+     "value"
+    ],
+    "title": "GlanceRow"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -7082,6 +7101,20 @@
       },
       "type": "array",
       "title": "Sections"
+     },
+     "glance": {
+      "items": {
+       "$ref": "#/components/schemas/GlanceRow"
+      },
+      "type": "array",
+      "title": "Glance"
+     },
+     "timeline": {
+      "items": {
+       "$ref": "#/components/schemas/TimelinePhase"
+      },
+      "type": "array",
+      "title": "Timeline"
      }
     },
     "additionalProperties": false,
@@ -7095,7 +7128,9 @@
      "prompt_version",
      "created_at",
      "checks",
-     "sections"
+     "sections",
+     "glance",
+     "timeline"
     ],
     "title": "ResearchPackageOut"
    },
@@ -7735,6 +7770,35 @@
      "why_it_fits_you"
     ],
     "title": "Subtopic"
+   },
+   "TimelinePhase": {
+    "properties": {
+     "phase": {
+      "type": "string",
+      "title": "Phase"
+     },
+     "weeks": {
+      "type": "number",
+      "title": "Weeks"
+     },
+     "first_week": {
+      "type": "integer",
+      "title": "First Week"
+     },
+     "last_week": {
+      "type": "integer",
+      "title": "Last Week"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "phase",
+     "weeks",
+     "first_week",
+     "last_week"
+    ],
+    "title": "TimelinePhase"
    },
    "ValidationError": {
     "properties": {

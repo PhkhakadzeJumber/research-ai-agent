@@ -179,6 +179,19 @@ class PackageChecks(ApiModel):
     dropped_labels: int
 
 
+class GlanceRow(ApiModel):
+    key: str
+    """Question, Recommendation, Contribution, Method, Data or Time."""
+    value: str
+
+
+class TimelinePhase(ApiModel):
+    phase: str
+    weeks: float
+    first_week: int
+    last_week: int
+
+
 class ResearchPackageOut(ApiModel):
     id: uuid.UUID
     candidate_id: uuid.UUID
@@ -189,3 +202,7 @@ class ResearchPackageOut(ApiModel):
     created_at: Timestamp
     checks: PackageChecks
     sections: list[PackageSection]
+    glance: list[GlanceRow]
+    """The plan on one page (step 7b), written by code from the sections, verdicts and timeline."""
+    timeline: list[TimelinePhase]
+    """The feasibility phases as consecutive weeks, for the timeline bar."""

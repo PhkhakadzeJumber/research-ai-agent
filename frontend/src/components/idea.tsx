@@ -25,6 +25,7 @@ import {
   type SkepticLog,
 } from "@/lib/api/hooks";
 import { DIMENSION_LABELS, KIND_LABELS, verdictTone, words } from "@/lib/format";
+import { nextSteps, plainWords } from "@/lib/verdict-text";
 
 type PaperRef = Schemas["PaperRef"];
 const TABS = ["Overview", "Prior work", "Evidence", "Skeptic log", "Feasibility", "Coverage"] as const;
@@ -91,7 +92,9 @@ export function IdeaDetail({ ideaId, investigation }: { ideaId: string; investig
         {data.change_note ? <p className="body-s text-ink-2"><span className="font-medium">Refined:</span> {data.change_note}</p> : null}
       </header>
 
+      {!data.preliminary ? <PlainWords idea={data} /> : null}
       <VerdictCards idea={data} />
+      {!data.preliminary ? <NextSteps idea={data} /> : null}
 
       <nav role="tablist" className="flex gap-6 overflow-x-auto border-b border-line">
         {TABS.map((t) => (
@@ -137,6 +140,41 @@ export function VerdictCards({ idea }: { idea: CandidateDetail }) {
         </Card>
       ))}
     </div>
+  );
+}
+
+/** 7a: the verdict in plain words (written by code from the verdict data, lib/verdict-text.ts). */
+export function PlainWords({ idea }: { idea: CandidateDetail }) {
+  const text = plainWords(idea);
+  if (!text) return null;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg bg-amber-soft px-5 py-4">
+      <MonoLabel>In plain words</MonoLabel>
+      <p className="body-m">{text}</p>
+    </div>
+  );
+}
+
+/** 7a: what to do next, chosen from the verdict's open points, most important first. */
+export function NextSteps({ idea }: { idea: CandidateDetail }) {
+  const steps = nextSteps(idea);
+  if (!steps.length) return null;
+  return (
+    <Card className="flex flex-col gap-1 p-6">
+      <h2 className="heading-m">What to do next</h2>
+      <p className="body-s text-ink-3">Chosen from this verdict&apos;s open points, most important first.</p>
+      <ol className="flex flex-col pt-2">
+        {steps.map((s, n) => (
+          <li key={n} className={cx("flex gap-3.5 py-3", n > 0 && "border-t border-line")}>
+            <span className="font-mono text-[13px] leading-[23px] text-amber">{String(n + 1).padStart(2, "0")}</span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="body-m font-semibold">{s.title}</span>
+              <span className="body-s text-ink-3">{s.why}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Card>
   );
 }
 

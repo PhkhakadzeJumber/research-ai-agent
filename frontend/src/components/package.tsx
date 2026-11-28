@@ -14,9 +14,10 @@ import { useState } from "react";
 import { PlanNote } from "@/components/plan-note";
 import { Button, Card, ErrorNote, MonoLabel, Pill, buttonClass, cx } from "@/components/ui";
 import { API } from "@/lib/api/client";
-import { useIdea, useInvestigation, useMe, usePackage, useWritePackage, type ResearchPackage } from "@/lib/api/hooks";
-import { STATEMENT_TONES } from "@/lib/format";
+import { useIdea, useInvestigation, useMe, usePackage, useWritePackage, type CandidateDetail, type ResearchPackage } from "@/lib/api/hooks";
+import { STATEMENT_TONES, verdictTone } from "@/lib/format";
 import { canStart, priceText } from "@/lib/plan";
+import { firstSentence } from "@/lib/verdict-text";
 
 export const shortTitle = (title: string, max = 48) =>
   title.length > max ? `${title.slice(0, max).replace(/[\s:,;-]+\S*$/, "")}…` : title;
@@ -40,7 +41,7 @@ export function PackageScreen({ ideaId }: { ideaId: string }) {
       <Link href={`/ideas/${ideaId}`} className="hover:text-ink">{shortTitle(idea.data.title)}</Link> / <span className="text-ink">Research package</span>
     </MonoLabel>
   );
-  if (pkg.data) return <PackageDocument pkg={pkg.data} crumb={crumb} />;
+  if (pkg.data) return <PackageDocument pkg={pkg.data} crumb={crumb} verdicts={idea.data.verdicts} />;
 
   const canWrite = PACKAGE_STATUSES.includes(idea.data.status);
   return (
@@ -72,7 +73,59 @@ export function PackageScreen({ ideaId }: { ideaId: string }) {
   );
 }
 
-function PackageDocument({ pkg, crumb }: { pkg: ResearchPackage; crumb: React.ReactNode }) {
+const PHASE_COLORS = ["bg-amber", "bg-violet", "bg-indigo", "bg-green", "bg-ink-3"];
+
+/** "Wk 3" or "Wk 1–2". */
+export const weekLabel = (p: { first_week: number; last_week: number }) =>
+  p.first_week === p.last_week ? `Wk ${p.first_week}` : `Wk ${p.first_week}–${p.last_week}`;
+
+/** 7b: the plan on one page (Figma page 5 "06 · Research package · NEW"): rows written by code, the verdicts as
+ * badges, and the timeline bar (each phase as wide as its weeks). */
+function AtAGlance({ pkg, verdicts }: { pkg: ResearchPackage; verdicts: CandidateDetail["verdicts"] }) {
+  if (!pkg.glance.length) return null;
+  const ordered = ["recommendation", "novelty", "significance", "feasibility"].map((d) => verdicts.find((v) => v.dimension === d)).filter((v) => v !== undefined);
+  return (
+    <section id="section-0" className="flex scroll-mt-6 flex-col gap-3.5 rounded-xl bg-amber-soft p-6">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <span className="font-serif text-[32px] italic leading-none text-accent">0</span>
+        <h2 className="heading-m">At a glance</h2>
+        <span className="font-mono text-[11px] text-ink-3">the plan on one page</span>
+      </div>
+      <dl className="flex flex-col">
+        {pkg.glance.map((row) => (
+          <div key={row.key} className="flex flex-col gap-1 border-t border-line py-2.5 sm:flex-row sm:gap-4">
+            <dt className="w-[150px] shrink-0 font-mono text-[11px] uppercase leading-[23px] tracking-wide text-ink-3">{row.key}</dt>
+            <dd className="flex min-w-0 flex-col gap-2 body-m">
+              {row.key === "Recommendation" && ordered.length ? (
+                <span className="flex flex-wrap gap-2">
+                  {ordered.map((v) => <Pill key={v.dimension} tone={verdictTone(v.category)}>{v.label}</Pill>)}
+                </span>
+              ) : <span>{row.value}</span>}
+              {row.key === "Time" && pkg.timeline.length ? (
+                <span className="flex flex-col gap-1.5" aria-label="Timeline">
+                  <span className="flex gap-[3px]">
+                    {pkg.timeline.map((p, n) => <span key={n} className={cx("h-2.5 rounded-full", PHASE_COLORS[n % PHASE_COLORS.length])} style={{ flex: p.weeks }} title={`${weekLabel(p)}: ${p.phase}`} />)}
+                  </span>
+                  <ul className="flex flex-col gap-1 pt-1">
+                    {pkg.timeline.map((p, n) => (
+                      <li key={n} className="flex items-baseline gap-2.5 body-s">
+                        <span aria-hidden className={cx("size-2 shrink-0 translate-y-[-1px] rounded-full", PHASE_COLORS[n % PHASE_COLORS.length])} />
+                        <span className="w-[76px] shrink-0 font-mono text-[11px] text-ink-3">{weekLabel(p)}</span>
+                        <span className="min-w-0 text-ink-2" title={p.phase}>{firstSentence(p.phase, 90)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </span>
+              ) : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function PackageDocument({ pkg, crumb, verdicts }: { pkg: ResearchPackage; crumb: React.ReactNode; verdicts: CandidateDetail["verdicts"] }) {
   const [active, setActive] = useState(pkg.sections[0]?.number ?? 1);
   const title = pkg.sections[0]?.items[0];
   return (
@@ -80,7 +133,14 @@ function PackageDocument({ pkg, crumb }: { pkg: ResearchPackage; crumb: React.Re
       {crumb}
       <div className="grid gap-10 lg:grid-cols-[260px_1fr]">
         <nav aria-label="Sections" className="flex flex-col gap-1 self-start lg:sticky lg:top-6">
-          <MonoLabel className="mb-1">{pkg.sections.length} sections</MonoLabel>
+          <MonoLabel className="mb-1">{pkg.sections.length} sections{pkg.glance.length ? " + summary" : ""}</MonoLabel>
+          {pkg.glance.length ? (
+            <a href="#section-0" onClick={() => setActive(0)}
+              className={cx("flex items-center gap-2.5 rounded-sm px-3 py-1.5 body-s", active === 0 ? "border border-line bg-surface font-semibold text-ink" : "text-ink-2 hover:text-ink")}>
+              <span className={cx("font-mono text-[11px]", active === 0 ? "text-amber" : "text-ink-3")}>00</span>
+              At a glance
+            </a>
+          ) : null}
           {pkg.sections.map((s) => (
             <a key={s.number} href={`#section-${s.number}`} onClick={() => setActive(s.number)}
               className={cx("flex items-center gap-2.5 rounded-sm px-3 py-1.5 body-s", active === s.number ? "border border-line bg-surface font-semibold text-ink" : "text-ink-2 hover:text-ink")}>
@@ -106,6 +166,7 @@ function PackageDocument({ pkg, crumb }: { pkg: ResearchPackage; crumb: React.Re
             </p>
           ) : null}
           <hr className="border-line" />
+          <AtAGlance pkg={pkg} verdicts={verdicts} />
 
           {pkg.sections.slice(1).map((section) => (
             <section key={section.number} id={`section-${section.number}`} className="flex scroll-mt-6 flex-col gap-3.5">

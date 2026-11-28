@@ -350,8 +350,10 @@ async def build_discovery_report(session: AsyncSession, investigation: Investiga
     return "\n".join(lines)
 
 
-def package_markdown(candidate: Candidate, package: ResearchPackage, sections: list[dict]) -> str:
-    """The research package as Markdown (sections from src/ai/workflows/proposal.py package_sections)."""
+def package_markdown(candidate: Candidate, package: ResearchPackage, sections: list[dict],
+                     glance: list[dict] = ()) -> str:
+    """The research package as Markdown (sections from src/ai/workflows/proposal.py package_sections; `glance`, the
+    plan on one page, from package_glance)."""
     lines = [f"# Research package: {sections[0]['items'][0]}", "",
              f"Candidate `{candidate.id}` | package revision {package.revision} | grounded in evaluation "
              f"`{package.evaluation_id}` | {package.prompt_version}"]
@@ -359,6 +361,8 @@ def package_markdown(candidate: Candidate, package: ResearchPackage, sections: l
     if checks.get("retagged") or checks.get("dropped_labels"):
         lines.append(f"Code's checks: {checks.get('retagged', 0)} statement(s) re-tagged 'to verify' (no verified "
                      f"source), {checks.get('dropped_labels', 0)} unknown source label(s) dropped.")
+    if glance:
+        lines += ["", "## At a glance", ""] + [f"- **{row['key']}:** {row['value']}" for row in glance]
     for section in sections[1:]:
         lines += ["", f"## {section['number']}. {section['title']}", f"*{section['status']}*", ""]
         items = [item for item in section["items"] if item]

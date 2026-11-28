@@ -1456,6 +1456,13 @@ export interface components {
             /** Subtopics */
             subtopics: components["schemas"]["Subtopic"][];
         };
+        /** GlanceRow */
+        GlanceRow: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2250,6 +2257,10 @@ export interface components {
             checks: components["schemas"]["PackageChecks"];
             /** Sections */
             sections: components["schemas"]["PackageSection"][];
+            /** Glance */
+            glance: components["schemas"]["GlanceRow"][];
+            /** Timeline */
+            timeline: components["schemas"]["TimelinePhase"][];
         };
         /**
          * ResetRequest
@@ -2455,6 +2466,17 @@ export interface components {
             name: string;
             /** Why It Fits You */
             why_it_fits_you: string;
+        };
+        /** TimelinePhase */
+        TimelinePhase: {
+            /** Phase */
+            phase: string;
+            /** Weeks */
+            weeks: number;
+            /** First Week */
+            first_week: number;
+            /** Last Week */
+            last_week: number;
         };
         /** ValidationError */
         ValidationError: {

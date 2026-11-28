@@ -69,6 +69,14 @@ async def test_the_research_package(client, db_session):
     sections = package["sections"]
     assert [s["number"] for s in sections] == list(range(1, 18))
     assert sections[0]["items"] == ["RAG for Georgian QA: a one-GPU study"]
+    # step 7b: the plan on one page, and the timeline as consecutive weeks
+    glance = {row["key"]: row["value"] for row in package["glance"]}
+    assert list(glance)[:2] == ["Question", "Recommendation"] and glance["Question"] == sections[2]["items"][0]
+    assert glance["Recommendation"].startswith(("Pursue", "Refine", "Reconsider")) and "novelty: " in glance["Recommendation"]
+    assert package["timeline"] and package["timeline"][0]["first_week"] == 1
+    assert all(a["last_week"] < b["first_week"] or a["last_week"] == b["first_week"]
+               for a, b in zip(package["timeline"], package["timeline"][1:]))
+    assert any(item.startswith(("Week ", "Weeks ")) for item in sections[13]["items"])  # section 14 lists the phases
     written = {s["number"] for s in sections if s["statements"] is not None}
     assert written == {2, 4, 5, 9, 10, 12, 13, 15}
     evidence, unverified = sections[1]["statements"]

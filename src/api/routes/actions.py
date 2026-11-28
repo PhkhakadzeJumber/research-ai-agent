@@ -26,7 +26,7 @@ from src.ai.workflows.budget import set_light_cap
 from src.ai.workflows.clarification import apply_edits
 from src.ai.workflows.driver import STAGES
 from src.ai.workflows.field import remove_subtopics
-from src.ai.workflows.proposal import package_sections
+from src.ai.workflows.proposal import package_glance, package_sections
 from src.ai.workflows.states import FINAL_INVESTIGATION_STATUSES, CandidateStatus, Stage
 from src.ai.workflows.user_document import DocumentError, attach_document, prepare_document_bytes
 from src.api import billing
@@ -294,5 +294,6 @@ async def export_package(candidate_id: uuid.UUID, session: SessionDep, user: Cur
                                      .order_by(ResearchPackage.revision.desc()).limit(1))).scalar_one_or_none()
     if package is None:
         raise not_found("Research package")
-    text = package_markdown(candidate, package, await package_sections(session, package))
+    sections = await package_sections(session, package)
+    text = package_markdown(candidate, package, sections, await package_glance(session, package, sections))
     return _markdown(text, f"eureka-package-{candidate_id}-r{package.revision}")

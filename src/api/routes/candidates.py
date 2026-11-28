@@ -14,13 +14,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.workflows.concluding import stored_verdicts
-from src.ai.workflows.proposal import TYPE_WORDS, WRITTEN, package_sections
+from src.ai.workflows.proposal import TYPE_WORDS, WRITTEN, package_glance, package_sections, timeline_phases
 from src.ai.workflows.value_feasibility import verdicts_for
 from src.api.auth import CurrentUser
 from src.api.deps import SessionDep
 from src.api.errors import not_found
 from src.api.schemas.candidates import (
     CandidateDetail,
+    GlanceRow,
+    TimelinePhase,
     ChallengeOut,
     ClaimOut,
     ClosestWork,
@@ -276,8 +278,9 @@ async def get_proposal(candidate_id: uuid.UUID, session: SessionDep, user: Curre
                                      .order_by(ResearchPackage.revision.desc()).limit(1))).scalar_one_or_none()
     if package is None:
         raise not_found("Research package")
+    raw = await package_sections(session, package)
     sections = []
-    for section in await package_sections(session, package):
+    for section in raw:
         written = WRITTEN_SECTIONS.get(section["number"])
         statements = await _statements(session, package.sections.get(written, []), package.evaluation_id) \
             if written else None
@@ -289,4 +292,7 @@ async def get_proposal(candidate_id: uuid.UUID, session: SessionDep, user: Curre
                               created_at=package.created_at,
                               checks=PackageChecks(retagged=checks.get("retagged", 0),
                                                    dropped_labels=checks.get("dropped_labels", 0)),
-                              sections=sections)
+                              sections=sections,
+                              glance=[GlanceRow(**row) for row in await package_glance(session, package, raw)],
+                              timeline=[TimelinePhase(**p) for p in timeline_phases(
+                                  (await session.get(Evaluation, package.evaluation_id)).value_feasibility)])

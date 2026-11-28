@@ -9,7 +9,7 @@
 import Link from "next/link";
 
 import { FacetGroups } from "@/components/facets";
-import { Feasibility, PaperLink, PriorWork, Skeptic, VerdictCards } from "@/components/idea";
+import { Feasibility, NextSteps, PaperLink, PlainWords, PriorWork, Skeptic, VerdictCards } from "@/components/idea";
 import { IdeaCard } from "@/components/results";
 import { ButtonLink, Card, ErrorNote, MonoLabel, Pill, cx, type Tone } from "@/components/ui";
 import { useIdea, useIdeaPart, useLandscape, useResults, type Investigation, type SkepticLog } from "@/lib/api/hooks";
@@ -210,6 +210,7 @@ function IdeaPart({ view, candidateId, live }: { view: string; candidateId: stri
   if (view === "feasibility") return <div className="flex flex-col gap-4">{early}<Feasibility idea={idea.data} /></div>;
   return (
     <div className="flex flex-col gap-4">
+      {!idea.data.preliminary ? <PlainWords idea={idea.data} /> : null}
       <VerdictCards idea={idea.data} />
       <div className="flex flex-wrap gap-2.5">
         <ButtonLink href={`/ideas/${candidateId}`} kind="secondary">See the idea in full</ButtonLink>
@@ -217,6 +218,7 @@ function IdeaPart({ view, candidateId, live }: { view: string; candidateId: stri
           <ButtonLink href={`/ideas/${candidateId}/package`} kind="accent">Research package →</ButtonLink>
         ) : null}
       </div>
+      {!idea.data.preliminary ? <NextSteps idea={idea.data} /> : null}
     </div>
   );
 }

@@ -175,3 +175,20 @@ async def test_the_idea_with_a_package_is_still_a_ranked_finalist(db_session):
     results = await ranked_results(db_session, investigation_id)
     assert [r.candidate.id for r in results.finalists] == [outcome.candidate.id]
     assert results.finalists[0].candidate.status == "proposal_ready"
+
+
+def test_the_timeline_runs_in_consecutive_weeks():
+    from src.ai.workflows.proposal import timeline_phases, week_range
+    phases = timeline_phases({"feasibility": {"timeline": [
+        {"phase": "data", "weeks": 2}, {"phase": "pilot", "weeks": 1.5}, {"phase": "skip", "weeks": 0},
+        {"phase": "write-up", "weeks": 1}]}})
+    assert [(p["phase"], p["first_week"], p["last_week"]) for p in phases] == [
+        ("data", 1, 2), ("pilot", 3, 4), ("write-up", 4, 5)]
+    assert [week_range(p) for p in phases] == ["Weeks 1–2", "Weeks 3–4", "Weeks 4–5"]
+    assert timeline_phases({}) == [] and timeline_phases(None) == []
+
+
+def test_the_glance_keeps_first_sentences():
+    from src.ai.workflows.proposal import first_sentence
+    assert first_sentence("Use the data of Laleh et al. (2022) to fit it. Then compare.") == "Use the data of Laleh et al. (2022) to fit it."
+    assert first_sentence("word " * 80, limit=20) == "word word word word…"

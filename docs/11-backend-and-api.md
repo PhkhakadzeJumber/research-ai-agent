@@ -109,7 +109,7 @@ All routes are under `/api/v1`. They require authentication, except health check
 | POST | `/candidates/{cid}/steer` | Mode 2 steering: more like this / simpler / exclude X / combine with Y → a Scout task |
 | POST | `/candidates/{cid}/deep-dive` | Run Workflow A (full evaluation) on this candidate |
 | POST | `/candidates/{cid}/proposal` ✅ | Generate the research package in the background (a new revision each time) |
-| GET | `/candidates/{cid}/proposal` ✅ | Get the research package |
+| GET | `/candidates/{cid}/proposal` ✅ | Get the research package: its 17 sections, plus (step 7b) `glance` (the plan on one page: Question, Recommendation, Contribution, Method, Data, Time, written by code from the sections, the frozen verdicts and the timeline; first sentences only) and `timeline` (the feasibility phases as consecutive weeks: phase, weeks, first and last week). Section 14 lists the phases ("Weeks 1–2: …"); the Markdown export starts with "At a glance". Computed when read, so packages written before have them too |
 | GET | `/candidates/{cid}/graph` | Evidence graph nodes and edges |
 
 ### 3.3 Papers, export, conversation, profile

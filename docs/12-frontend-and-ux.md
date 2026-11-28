@@ -113,7 +113,7 @@ A side panel in the workspace for questions about the investigation. Answers car
 ### 3.10 Exports
 
 - **Investigation report:** Markdown / PDF.
-- **Research package:** Markdown / PDF; Word later.
+- **Research package:** Markdown / PDF; Word later. The package page starts with **"0 · At a glance"** (7b, Figma page 5 "06 · Research package · NEW"): the plan on one page from the API's `glance`, the verdicts as badges, and a timeline bar (each phase as wide as its weeks) with the phases listed under it.
 
 Exports include the coverage report and the "not a guarantee of originality" note.
 
@@ -126,6 +126,7 @@ Exports include the coverage report and the "not a guarantee of originality" not
 - **Live:** while a run works the page refreshes every 3 s; when the step on screen finishes and the run moves on, a notice ("✓ Search done · moving to Screening in 5 s · Stay here") opens the next step unless the user stays (`lib/steps.ts` `advanceTarget`). A page reached by such a move (`?follow=1`) keeps following the run, even past a step quicker than the 3 s refresh; "Stay here" ends the following.
 - **Replay (local only):** on a finished run, when the API has replay on (doc 11 §3.5b), a Replay button starts a copy of the run playing live without AI calls, to see the stepper, logs and notices move.
 - **Early reading (2b):** on the Novelty, Skeptic and Value pages, once the Novelty step has compared the idea and until the Verdict step decides, a card shows the novelty verdict so far (the API's preliminary verdicts, checked again every 5 s while the run works) in plain words, with "this can change" (`lib/steps.ts` `earlyReading`). The answer shows about 5 minutes into a Mode 1 run instead of at the end, and when the final verdict differs, the Skeptic's effect is visible.
+- **Plain words + what to do next (7a):** on the Verdict step and the idea page, once the verdicts are final: "In plain words" (is it new, the closest work, is it worth doing and with what change, how sure) above the verdict cards, and "What to do next" (up to four steps chosen from the verdict's open points: read the closest work, the feasibility adjustment, the refined version or a new angle, the research package) below. Written by code from the verdict data (`lib/verdict-text.ts`), first sentences only; the exact rules and limits stay on the page. Figma page 3 "M1 · 8 Verdict · NEW".
 - **Mode 2 step 7:** each finalist's own steps at `?candidate=<id>` (Search … Verdict), with their own small stepper.
 - The clarification is step 1 (Your idea / Your field), shown inside the step page while it waits.
 
