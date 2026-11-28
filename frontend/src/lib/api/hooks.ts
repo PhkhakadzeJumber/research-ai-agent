@@ -298,8 +298,10 @@ export const ideaKeys = {
   part: (id: string, part: string) => ["idea", id, part] as const,
 };
 
-export function useIdea(id: string) {
-  return useQuery({ queryKey: ideaKeys.detail(id), queryFn: () => api<CandidateDetail>(`/candidates/${id}`), enabled: Boolean(id) });
+/** `live`: a run is working on this idea, so its preliminary verdicts can change: checked again every 5 s. */
+export function useIdea(id: string, live = false) {
+  return useQuery({ queryKey: ideaKeys.detail(id), queryFn: () => api<CandidateDetail>(`/candidates/${id}`), enabled: Boolean(id),
+    refetchInterval: live ? 5_000 : false });
 }
 
 export function useIdeaPart<T>(id: string, part: "matrix" | "claims" | "challenges", enabled: boolean) {

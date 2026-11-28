@@ -52,6 +52,23 @@ export function noticeText(steps: Steps, from: string, to: string, seconds: numb
   return `✓ ${name(from)} done · moving to ${name(to)} in ${seconds} s`;
 }
 
+/** What the early novelty reading says while a run works (2b): the novelty verdict computed from the evidence so far
+ * (the API sends verdicts only once the Novelty step has compared the idea, marked preliminary until the Verdict step).
+ * Nothing once the verdicts are final: the Verdict step shows those. */
+export function earlyReading(idea: { preliminary: boolean; verdicts: { dimension: string; category: string; label: string }[] }):
+  { label: string; category: string; text: string } | null {
+  const novelty = idea.verdicts.find((v) => v.dimension === "novelty");
+  if (!idea.preliminary || !novelty) return null;
+  const text: Record<string, string> = {
+    previously_investigated: "A paper we found seems to do the same thing. Look at the closest work before going further.",
+    incremental_variation: "Very close to existing work: the difference may be small.",
+    potential_opportunity: "No paper we found does the same thing so far.",
+    supported_opportunity: "No paper we found does the same thing, under a thorough search.",
+    insufficient_evidence: "Not enough evidence yet to judge.",
+  };
+  return { label: novelty.label, category: novelty.category, text: text[novelty.category] ?? "" };
+}
+
 /** Mode 2's step 7, per finalist: the steps of an evaluation (Mode 1's search … verdict). */
 export const FINALIST_STEPS: [string, string][] = [
   ["search", "Search"], ["screening", "Screening"], ["reading", "Reading"], ["novelty", "Novelty"],

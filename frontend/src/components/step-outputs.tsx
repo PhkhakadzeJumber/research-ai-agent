@@ -13,8 +13,8 @@ import { Feasibility, PaperLink, PriorWork, Skeptic, VerdictCards } from "@/comp
 import { IdeaCard } from "@/components/results";
 import { ButtonLink, Card, ErrorNote, MonoLabel, Pill, cx, type Tone } from "@/components/ui";
 import { useIdea, useIdeaPart, useLandscape, useResults, type Investigation, type SkepticLog } from "@/lib/api/hooks";
-import { words } from "@/lib/format";
-import { stepHref, type StepPage } from "@/lib/steps";
+import { verdictTone, words } from "@/lib/format";
+import { earlyReading, stepHref, type StepPage } from "@/lib/steps";
 
 type Output = StepPage["output"];
 type Query = Extract<Output, { kind: "search" }>["queries"][number];
@@ -189,11 +189,11 @@ function RefView({ view, candidateId, investigation }: { view: string; candidate
   if (view === "ranking") return <RankingBlock investigationId={investigation.id} />;
   if (!candidateId) return null;
   if (view === "package") return <PackageBlock candidateId={candidateId} />;
-  return <IdeaPart view={view} candidateId={candidateId} />;
+  return <IdeaPart view={view} candidateId={candidateId} live={investigation.run === "running"} />;
 }
 
-function IdeaPart({ view, candidateId }: { view: string; candidateId: string }) {
-  const idea = useIdea(candidateId);
+function IdeaPart({ view, candidateId, live }: { view: string; candidateId: string; live: boolean }) {
+  const idea = useIdea(candidateId, live && ["matrix", "challenges", "feasibility"].includes(view));
   const log = useIdeaPart<SkepticLog>(candidateId, "challenges", view === "challenges");
   if (idea.isPending) return <p className="body-s text-ink-3">Loading…</p>;
   if (idea.error) return <ErrorNote error={idea.error} />;
@@ -204,9 +204,10 @@ function IdeaPart({ view, candidateId }: { view: string; candidateId: string }) 
       </Block>
     );
   }
-  if (view === "matrix") return <PriorWork idea={idea.data} />;
-  if (view === "challenges") return <Skeptic log={log.data} />;
-  if (view === "feasibility") return <Feasibility idea={idea.data} />;
+  const early = <EarlyReading idea={idea.data} view={view} />;
+  if (view === "matrix") return <div className="flex flex-col gap-4">{early}<PriorWork idea={idea.data} /></div>;
+  if (view === "challenges") return <div className="flex flex-col gap-4">{early}<Skeptic log={log.data} /></div>;
+  if (view === "feasibility") return <div className="flex flex-col gap-4">{early}<Feasibility idea={idea.data} /></div>;
   return (
     <div className="flex flex-col gap-4">
       <VerdictCards idea={idea.data} />
@@ -217,6 +218,26 @@ function IdeaPart({ view, candidateId }: { view: string; candidateId: string }) 
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** 2b: the novelty verdict so far, on the Novelty, Skeptic and Value pages until the Verdict step decides. */
+function EarlyReading({ idea, view }: { idea: Parameters<typeof earlyReading>[0]; view: string }) {
+  const reading = earlyReading(idea);
+  if (!reading) return null;
+  const tone = { green: "bg-green", amber: "bg-amber", red: "bg-red", indigo: "bg-indigo" }[verdictTone(reading.category) as string] ?? "bg-ink-3";
+  const after = view === "matrix" ? "The Skeptic checks it next, so this can change."
+    : view === "challenges" ? "The Skeptic is checking it now, so this can change."
+    : "It's final at the Verdict step.";
+  return (
+    <Card role="status" className="flex flex-col gap-2 border-l-4 border-l-amber p-5">
+      <MonoLabel>Early reading · novelty</MonoLabel>
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden className={cx("h-[3px] w-8", tone)} />
+        <span className="font-serif text-[24px] leading-tight">{reading.label}</span>
+      </div>
+      <p className="body-m text-ink-2">{reading.text} {after}</p>
+    </Card>
   );
 }
 

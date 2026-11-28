@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { searchTable } from "@/components/step-outputs";
 
-import { advanceTarget, durationText, landingStep, noticeText, stepHref, type StepSummary, type Steps } from "@/lib/steps";
+import { advanceTarget, durationText, earlyReading, landingStep, noticeText, stepHref, type StepSummary, type Steps } from "@/lib/steps";
 
 const KEYS = ["idea", "search", "screening", "reading", "novelty", "skeptic", "value", "verdict", "package"];
 const NAMES: Record<string, string> = { search: "Search", screening: "Screening", verdict: "Verdict" };
@@ -55,5 +55,17 @@ describe("the searches table", () => {
     const { sources, rows } = searchTable([q("tokenizer tax", "openalex", 30, 30), q("tokenizer tax", "arxiv", 2, 0), q("agents", "openalex", 5, 4)]);
     expect(sources).toEqual(["arxiv", "openalex"]);
     expect(rows.map((r) => [r.text, r.bySource.openalex?.new, r.bySource.arxiv?.found])).toEqual([["tokenizer tax", 30, 2], ["agents", 4, undefined]]);
+  });
+});
+
+describe("earlyReading", () => {
+  const novelty = (category: string, label: string) => ({ dimension: "novelty", category, label });
+  it("shows the novelty verdict so far while the verdicts are preliminary", () => {
+    const r = earlyReading({ preliminary: true, verdicts: [novelty("potential_opportunity", "Potential opportunity")] });
+    expect(r).toEqual({ label: "Potential opportunity", category: "potential_opportunity", text: "No paper we found does the same thing so far." });
+  });
+  it("shows nothing before the Novelty step compared the idea, or once the verdicts are final", () => {
+    expect(earlyReading({ preliminary: true, verdicts: [] })).toBeNull();
+    expect(earlyReading({ preliminary: false, verdicts: [novelty("previously_investigated", "Previously investigated")] })).toBeNull();
   });
 });
