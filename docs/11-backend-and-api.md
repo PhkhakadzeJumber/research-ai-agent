@@ -158,6 +158,22 @@ Read-only and free (no AI call). Outputs: `search` (each phrasing per source, fo
 | GET | `/dev/replay` ✅ | `{enabled}`: whether replay is on (the Replay button shows only then) |
 | POST | `/dev/replay/{id}` ✅ | `202 {investigation_id}`: copies your finished run (`src/db/clone.py`), sets the copy back to where its pipeline started (after the clarification) and plays its stored events again (`src/api/replay.py`), each pause at most 3 s, moving the copy's stage and step as the real run did; runs without stored events follow a standard script of stages. No AI call, no credits. `404` when off or not yours, `409 not_finished` for a run that hasn't finished |
 
+### 3.5c Research workspace ✅ (Figma page 9; src/api/routes/workspaces.py)
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/candidates/{cid}/workspace` ✅ | Start the research: create the workspace from the idea's latest research package (Pro: `403 pro_only`; no package: `409 no_package`), or return the existing one. It holds the starter project (`README.md`, `data.py`, `baseline.py`, `evaluate.py`, `experiment.py` that runs at once on synthetic data, `requirements.txt`) and `research/` (read-only: `plan.md`, `verdict.md`, `papers.md`, `skeptic.md`, `evidence.json`, `idea.md`), written by code from the run (`src/ai/workflows/workspace.py`; an uploaded document is never copied in) |
+| GET | `/workspaces` ✅ | Your workspaces, newest first (the Library's Workspaces tab): title, idea, mode, file count, last run |
+| GET | `/workspaces/{id}` ✅ | Its files and folders, with contents |
+| POST | `/workspaces/{id}/files` ✅ | `{path, content}`: create or save a file |
+| POST | `/workspaces/{id}/folders` ✅ | `{path}`: create a folder |
+| POST | `/workspaces/{id}/move` ✅ | `{from_path, to_path}`: rename or move a file, or a folder with its contents |
+| POST | `/workspaces/{id}/delete` ✅ | `{path}`: delete a file, or a folder with its contents (`204`) |
+| POST | `/workspaces/{id}/run` ✅ | `{path, status, seconds}`: how the last run in the browser went (the code never reaches the server) |
+| GET | `/workspaces/{id}/export?format=zip\|ipynb` ✅ | Download the project as a .zip, or as a notebook that recreates the files (`%%writefile`) and runs `experiment.py`, for Colab or Jupyter |
+
+`research/` can't be changed (`403 read_only`); paths are letters, digits, `-`, `_`, `.` and spaces with `/` between folders, at most 6 levels, no `..` (`422 bad_path`); an existing path gives `409 exists`; limits (100 entries, 200 KB per file, 3 MB in all) give `413 too_large`. Another user's workspace is `404`. Changes use POST, like the rest of the API (the cross-site check and CORS allow GET and POST).
+
 ### 3.6 Plans and credits ✅ (step P2; docs/18)
 
 | Method | Route | Purpose |

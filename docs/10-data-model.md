@@ -743,6 +743,25 @@ A package is grounded in **one specific evaluation**. If the candidate is re-eva
 
 *As built (step 7, table `research_packages`):* `candidate_id`, `evaluation_id`, `revision` (unique per candidate), `sections` (A7's checked sections and code's check counts), `model`, `prompt_version`. The code-rendered sections aren't copied in; they're rendered from that evaluation when shown. Export history comes with the API.
 
+### 7.8 Workspace and WorkspaceFile (migration 0023; Figma page 9)
+
+**What it is:** the research workspace: a small project started from a research package, edited and run in the user's browser (Python via Pyodide; code never runs on the server).
+
+**Why it exists:** it turns the plan into the first working code, next to the evidence it came from; later the coding agent works in it.
+
+| Table | Field | Meaning |
+|---|---|---|
+| `workspaces` | `user_id`, `candidate_id` | Owner and idea: **one workspace per user and idea** (unique) |
+| | `package_id` | The research package it was started from (kept as NULL if that package is deleted) |
+| | `title` | The idea's title |
+| | `last_run` | `{path, status: ok \| error, seconds, at}` of the last run in the browser, for the Library list; `{}` if never run |
+| `workspace_files` | `workspace_id`, `path` | One row per path, unique per workspace. Folders are part of the path (`analysis/explore.py`); an empty folder is a row of kind `folder` |
+| | `kind` | `file` or `folder` |
+| | `content` | The file's text (text files only; 200 KB per file, 3 MB and 100 entries per workspace, checked by the API) |
+| | `readonly` | `research/` files: the run's evidence, written by code when the workspace is created (`src/ai/workflows/workspace.py`), never edited |
+
+Workspaces are the user's own work: `scripts.clone_run` never copies them.
+
 ---
 
 ## 8. Operational data

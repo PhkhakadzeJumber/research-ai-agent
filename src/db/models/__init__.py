@@ -24,8 +24,11 @@ from src.db.models.library import Chunk, Paper, PaperAnalysis, Quote  # region 3
 from src.db.models.opportunities import OpportunityItem  # region 4: mined material for the Scout
 from src.db.models.run import Intake, Investigation, LlmCall, User  # region 1: request & run control
 from src.db.models.search_trail import ApiCache, RetrievalHit, SearchQuery  # region 2: search trail
+from src.db.models.workspace import Workspace, WorkspaceFile  # region 5: the research workspace
 
 __all__ = [
+    "Workspace",
+    "WorkspaceFile",
     "EmailToken",
     "CreditGrant",
     "CreditHold",

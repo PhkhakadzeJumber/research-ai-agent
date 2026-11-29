@@ -2879,6 +2879,519 @@
     }
    }
   },
+  "/api/v1/candidates/{candidate_id}/workspace": {
+   "post": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "Create Workspace",
+    "description": "Start the research: the workspace for this idea, created from its latest research package (Pro, like the\npackage), or the one that already exists.",
+    "operationId": "create_workspace_api_v1_candidates__candidate_id__workspace_post",
+    "parameters": [
+     {
+      "name": "candidate_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Candidate Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces": {
+   "get": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "List Workspaces",
+    "operationId": "list_workspaces_api_v1_workspaces_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/WorkspaceSummary"
+         },
+         "type": "array",
+         "title": "Response List Workspaces Api V1 Workspaces Get"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}": {
+   "get": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "Get Workspace",
+    "operationId": "get_workspace_api_v1_workspaces__workspace_id__get",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/files": {
+   "post": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "Save File",
+    "operationId": "save_file_api_v1_workspaces__workspace_id__files_post",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveFile"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceFileOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/folders": {
+   "post": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "Create Folder",
+    "operationId": "create_folder_api_v1_workspaces__workspace_id__folders_post",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PathIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceFileOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/move": {
+   "post": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "Move",
+    "description": "Renames or moves a file, or a folder with everything in it.",
+    "operationId": "move_api_v1_workspaces__workspace_id__move_post",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MoveIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/delete": {
+   "post": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "Delete Entry",
+    "description": "Deletes a file, or a folder with everything in it.",
+    "operationId": "delete_entry_api_v1_workspaces__workspace_id__delete_post",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PathIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/run": {
+   "post": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "Record Run",
+    "description": "How the last run in the browser went, for the Library list (the code itself never reaches the server).",
+    "operationId": "record_run_api_v1_workspaces__workspace_id__run_post",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RunIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceSummary"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/export": {
+   "get": {
+    "tags": [
+     "workspaces"
+    ],
+    "summary": "Export",
+    "operationId": "export_api_v1_workspaces__workspace_id__export_get",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "zip",
+        "ipynb"
+       ],
+       "type": "string",
+       "default": "zip",
+       "title": "Format"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/plans": {
    "get": {
     "tags": [
@@ -4974,7 +5487,7 @@
      "last_run": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/LastRun"
+        "$ref": "#/components/schemas/src__api__schemas__progress__LastRun"
        },
        {
         "type": "null"
@@ -5235,43 +5748,6 @@
      "papers_read"
     ],
     "title": "LandscapeSubtopic"
-   },
-   "LastRun": {
-    "properties": {
-     "reason": {
-      "type": "string",
-      "title": "Reason"
-     },
-     "where": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Where"
-     },
-     "message": {
-      "type": "string",
-      "title": "Message"
-     },
-     "at": {
-      "type": "string",
-      "title": "At"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "reason",
-     "where",
-     "message",
-     "at"
-    ],
-    "title": "LastRun",
-    "description": "How the investigation's last run ended (its last \"ended\" event)."
    },
    "LibraryPaper": {
     "properties": {
@@ -5611,6 +6087,29 @@
      "email_verified"
     ],
     "title": "Me"
+   },
+   "MoveIn": {
+    "properties": {
+     "from_path": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "From Path"
+     },
+     "to_path": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "To Path"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "from_path",
+     "to_path"
+    ],
+    "title": "MoveIn"
    },
    "NoveltyClaim": {
     "properties": {
@@ -6149,6 +6648,22 @@
     ],
     "title": "PasswordReset"
    },
+   "PathIn": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Path"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "title": "PathIn"
+   },
    "PlanInfo": {
     "properties": {
      "plan": {
@@ -6454,7 +6969,7 @@
      "last_run": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/LastRun"
+        "$ref": "#/components/schemas/src__api__schemas__progress__LastRun"
        },
        {
         "type": "null"
@@ -7203,6 +7718,65 @@
     "type": "object",
     "title": "ResumeRequest"
    },
+   "RunIn": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Path"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ],
+      "title": "Status"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 3600.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "path",
+     "status"
+    ],
+    "title": "RunIn"
+   },
+   "SaveFile": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Path"
+     },
+     "content": {
+      "type": "string",
+      "title": "Content"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "path",
+     "content"
+    ],
+    "title": "SaveFile"
+   },
    "ScreenedPaper": {
     "properties": {
      "paper": {
@@ -7948,6 +8522,181 @@
     ],
     "title": "VerdictBrief"
    },
+   "WorkspaceFileOut": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "file",
+       "folder"
+      ],
+      "title": "Kind"
+     },
+     "content": {
+      "type": "string",
+      "title": "Content"
+     },
+     "readonly": {
+      "type": "boolean",
+      "title": "Readonly"
+     },
+     "updated_at": {
+      "type": "string",
+      "title": "Updated At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "path",
+     "kind",
+     "content",
+     "readonly",
+     "updated_at"
+    ],
+    "title": "WorkspaceFileOut"
+   },
+   "WorkspaceOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "candidate_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Candidate Id"
+     },
+     "investigation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Investigation Id"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "files": {
+      "type": "integer",
+      "title": "Files"
+     },
+     "last_run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/src__api__schemas__workspaces__LastRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "updated_at": {
+      "type": "string",
+      "title": "Updated At"
+     },
+     "package_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Package Id"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/WorkspaceFileOut"
+      },
+      "type": "array",
+      "title": "Entries"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "candidate_id",
+     "investigation_id",
+     "mode",
+     "files",
+     "last_run",
+     "updated_at",
+     "package_id",
+     "entries"
+    ],
+    "title": "WorkspaceOut"
+   },
+   "WorkspaceSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "candidate_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Candidate Id"
+     },
+     "investigation_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Investigation Id"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "files": {
+      "type": "integer",
+      "title": "Files"
+     },
+     "last_run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/src__api__schemas__workspaces__LastRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "updated_at": {
+      "type": "string",
+      "title": "Updated At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "candidate_id",
+     "investigation_id",
+     "mode",
+     "files",
+     "last_run",
+     "updated_at"
+    ],
+    "title": "WorkspaceSummary"
+   },
    "src__api__schemas__papers__Finding": {
     "properties": {
      "text": {
@@ -7989,6 +8738,43 @@
     ],
     "title": "Finding"
    },
+   "src__api__schemas__progress__LastRun": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "where": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Where"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "at": {
+      "type": "string",
+      "title": "At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "reason",
+     "where",
+     "message",
+     "at"
+    ],
+    "title": "LastRun",
+    "description": "How the investigation's last run ended (its last \"ended\" event)."
+   },
    "src__api__schemas__steps__Finding": {
     "properties": {
      "text": {
@@ -8012,6 +8798,46 @@
      "verified"
     ],
     "title": "Finding"
+   },
+   "src__api__schemas__workspaces__LastRun": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "error"
+      ],
+      "title": "Status"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     },
+     "at": {
+      "type": "string",
+      "title": "At"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "path",
+     "status",
+     "seconds",
+     "at"
+    ],
+    "title": "LastRun"
    }
   }
  }

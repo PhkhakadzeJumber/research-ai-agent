@@ -21,8 +21,9 @@ from src.db.base import Base
 from src.db.models import Investigation
 
 NEVER = {"users", "user_sessions", "email_tokens", "credit_grants", "credit_holds", "payments", "papers", "chunks",
-         "paper_analyses", "quotes", "api_cache", "investigations"}
-"""Account data, the shared library, and the investigation itself (copied first, by hand)."""
+         "paper_analyses", "quotes", "api_cache", "investigations", "workspaces", "workspace_files"}
+"""Account data, the shared library, the investigation itself (copied first, by hand), and the user's own workspaces
+(their work, not part of the run)."""
 
 
 def remap(value: Any, ids: dict[uuid.UUID, uuid.UUID]) -> Any:

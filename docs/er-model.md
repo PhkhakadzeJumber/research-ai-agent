@@ -602,6 +602,7 @@ erDiagram
 - **Verdict ↔ Claims (rule trace).** A verdict is not text; it's a category plus *the rules that fired and the claims they used*. The evidence spine starts here.
 - **Coverage snapshot is 1:1 with Evaluation**, stored *inside* the Evaluation (that's why it has no keys in the diagram). It's computed from regions 2 and 5 when the evaluation ends, then **frozen**. Recomputing it later from live tables would change with new searches and break reproducibility.
 - **TriageDecision links forward and backward.** Backward: which candidate and evaluation were judged. Forward: which new candidate was created (for refinement). This closes the loop in the pipeline diagram (region 6 → region 4) and lets the UI draw the "refined from … because …" timeline.
+- **Workspace → one user and one idea, started from a ResearchPackage** (migration 0023): one per user and idea; its WorkspaceFiles hold the starter project and the read-only `research/` copy of the evidence (doc 10 §7.8). The user's own work, never part of a run copy.
 - **ResearchPackage → one specific Evaluation.** A package is grounded in exactly one (full) evaluation's evidence. If the candidate is re-evaluated, an older package still points to the evidence it was written from. Regenerating a section creates a new revision.
 
 ### 6.2 Dependencies and invariants
