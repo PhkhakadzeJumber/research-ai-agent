@@ -62,6 +62,9 @@ P5 payments → P6 terms and privacy; then one test round (step 11) and deployme
 
 ### 1.3 Later / future
 
+- **The coding agent in the research workspace** (designed: Figma page 9, W5): an Agent tab next to the plan that reads `research/` and the user's files, proposes changes shown as diffs to accept or reject, runs the code in the browser and reads the output, and cites papers only from `research/`. The workspace's file routes and the runner are its tools; library search (embeddings) and full text would become its memory.
+- **GitHub sync for workspaces**: connect GitHub, a private repo per workspace, commit and push from Eureka; then "Open in Codespaces" for full VS Code and GPUs.
+
 - "Ask about this investigation" chat panel.
 - eureka-mcp server.
 - Landscape view.

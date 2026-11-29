@@ -13,6 +13,7 @@ import { useState } from "react";
 
 import { PlanNote } from "@/components/plan-note";
 import { Button, Card, ErrorNote, MonoLabel, Pill, buttonClass, cx } from "@/components/ui";
+import { StartResearch } from "@/components/workspace-links";
 import { API } from "@/lib/api/client";
 import { useIdea, useInvestigation, useMe, usePackage, useWritePackage, type CandidateDetail, type ResearchPackage } from "@/lib/api/hooks";
 import { STATEMENT_TONES, verdictTone } from "@/lib/format";
@@ -153,7 +154,10 @@ function PackageDocument({ pkg, crumb, verdicts }: { pkg: ResearchPackage; crumb
         <Card className="flex min-w-0 flex-col gap-7 p-6 sm:p-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <MonoLabel>Research package · revision {pkg.revision} · grounded in one frozen evaluation</MonoLabel>
-            <a href={`${API}/candidates/${pkg.candidate_id}/proposal/export?format=md`} className={buttonClass("secondary")}>Markdown</a>
+            <span className="flex flex-wrap items-start gap-2.5">
+              <StartResearch ideaId={pkg.candidate_id} />
+              <a href={`${API}/candidates/${pkg.candidate_id}/proposal/export?format=md`} className={buttonClass("secondary")}>Markdown</a>
+            </span>
           </div>
           {title ? <h1 className="display-l text-[42px] leading-tight">{title}</h1> : null}
           <div className="flex flex-wrap items-center gap-2">

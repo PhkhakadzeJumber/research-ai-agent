@@ -26,6 +26,7 @@ import {
 } from "@/lib/api/hooks";
 import { DIMENSION_LABELS, KIND_LABELS, verdictTone, words } from "@/lib/format";
 import { nextSteps, plainWords } from "@/lib/verdict-text";
+import { OpenWorkspace } from "@/components/workspace-links";
 
 type PaperRef = Schemas["PaperRef"];
 const TABS = ["Overview", "Prior work", "Evidence", "Skeptic log", "Feasibility", "Coverage"] as const;
@@ -79,6 +80,7 @@ export function IdeaDetail({ ideaId, investigation }: { ideaId: string; investig
           </div>
           <div className="flex flex-wrap gap-2.5">
             <a href={`${API}/investigations/${data.investigation_id}/report`} className={buttonClass("secondary")}>Export report</a>
+            <OpenWorkspace ideaId={data.id} />
             {PACKAGE_STATUSES.includes(data.status) ? (
               <ButtonLink href={`/ideas/${data.id}/package`} kind="accent">Research package →</ButtonLink>
             ) : null}

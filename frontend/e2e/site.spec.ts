@@ -203,3 +203,45 @@ test.describe("step pages", () => {
   await expect(page).toHaveURL(/\/step\/(screening|problems)$/);
 });
 });
+
+test.describe("research workspace", () => {
+  test.use({ storageState: "e2e/.auth-runs.json" });
+
+  test("make a folder and a file, write code, run it in the browser, and it stays saved", async ({ page, baseURL }) => {
+    test.setTimeout(180_000); // the first run downloads Python into the browser
+    const list = await page.request.get("/api/v1/workspaces");
+    const workspaces = list.ok() ? await list.json() : [];
+    test.skip(!workspaces.length, "e2e-runs@eureka.test has no workspace: open a finished run's research package (Pro) and press Start the research");
+    const id = workspaces[0].id;
+    const tidy = () => page.request.post(`/api/v1/workspaces/${id}/delete`, { data: { path: "e2e-tmp" }, headers: { origin: baseURL! } });
+    await tidy(); // a leftover from an earlier run, if any
+
+    await page.goto(`/workspaces/${id}`);
+    await page.locator(".cm-editor").waitFor();
+    await page.waitForLoadState("networkidle");
+    const files = page.getByText("Files", { exact: true }).locator("xpath=..");
+    const name = page.getByLabel("Name", { exact: true });
+    await page.getByRole("button", { name: "+ New folder" }).click();
+    await name.fill("e2e-tmp");
+    await name.press("Enter");
+    await expect(files.locator("button", { hasText: "e2e-tmp/" })).toBeVisible();
+    await page.getByRole("button", { name: "+ New file" }).click();
+    await name.fill("e2e-tmp/check.py");
+    await name.press("Enter");
+    await expect(files.locator("button", { hasText: "check.py" })).toBeVisible();
+
+    await page.locator(".cm-content").click();
+    await page.keyboard.type("print('e2e ok', 6 * 7)\n");
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: /Run check\.py/ }).click();
+    await expect(page.locator("pre", { hasText: "e2e ok 42" })).toBeVisible({ timeout: 150_000 });
+
+    await page.reload(); // saved on the server, not just in the page
+    await page.locator(".cm-editor").waitFor();
+    await files.locator("button", { hasText: "check.py" }).click();
+    await expect(page.locator(".cm-content")).toContainText("print('e2e ok', 6 * 7)");
+    await expect(files.locator("button", { hasText: "research/" })).toBeVisible(); // the run's evidence, read-only
+    await expect(page.getByRole("button", { name: /Rename research/ })).toHaveCount(0);
+    await tidy();
+  });
+});

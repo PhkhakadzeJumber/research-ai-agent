@@ -375,3 +375,67 @@ export function useResume(id: string) {
     onSuccess: (summary) => refresh(id, summary),
   });
 }
+
+// --- the research workspace (Figma page 9) -------------------------------------------------------------------------
+
+export type Workspace = Schemas["WorkspaceOut"];
+export type WorkspaceSummary = Schemas["WorkspaceSummary"];
+export type WorkspaceEntry = Schemas["WorkspaceFileOut"];
+
+const workspaceKeys = { list: ["workspaces"] as const, one: (id: string) => ["workspace", id] as const };
+
+export function useWorkspaces() {
+  return useQuery({ queryKey: workspaceKeys.list, queryFn: () => api<WorkspaceSummary[]>("/workspaces") });
+}
+
+export function useWorkspace(id: string) {
+  return useQuery({ queryKey: workspaceKeys.one(id), queryFn: () => api<Workspace>(`/workspaces/${id}`), enabled: Boolean(id) });
+}
+
+/** Start the research: creates the idea's workspace from its research package, or opens the existing one. */
+export function useStartWorkspace(ideaId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<Workspace>(`/candidates/${ideaId}/workspace`, { method: "POST" }),
+    onSuccess: (ws) => {
+      client.setQueryData(workspaceKeys.one(ws.id), ws);
+      client.invalidateQueries({ queryKey: workspaceKeys.list });
+    },
+  });
+}
+
+/** Saves one file; the cached workspace gets the new content without a refetch (autosave runs often). A refetch still
+ * loading (after a new folder, say) is cancelled first: it was asked before this save and would overwrite it with the
+ * old list (found in the browser test: a file made right after its folder vanished until a reload). */
+export function useSaveWorkspaceFile(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    onMutate: () => client.cancelQueries({ queryKey: workspaceKeys.one(id) }),
+    mutationFn: (file: { path: string; content: string }) => api<WorkspaceEntry>(`/workspaces/${id}/files`, { method: "POST", body: file }),
+    onSuccess: (entry) => client.setQueryData<Workspace>(workspaceKeys.one(id), (ws) => ws && {
+      ...ws, entries: [...ws.entries.filter((e) => e.path !== entry.path), entry].sort((a, b) => a.path.localeCompare(b.path)),
+    }),
+  });
+}
+
+/** New folder, move/rename, delete: each is sent, then the workspace is read again. */
+export function useWorkspaceChange(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ action, body }: { action: "folders" | "move" | "delete"; body: Record<string, string> }) =>
+      api<unknown>(`/workspaces/${id}/${action}`, { method: "POST", body }),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: workspaceKeys.one(id) });
+      client.invalidateQueries({ queryKey: workspaceKeys.list });
+    },
+  });
+}
+
+export function useRecordRun(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (run: { path: string; status: "ok" | "error"; seconds: number }) =>
+      api<WorkspaceSummary>(`/workspaces/${id}/run`, { method: "POST", body: run }),
+    onSuccess: () => client.invalidateQueries({ queryKey: workspaceKeys.list }),
+  });
+}

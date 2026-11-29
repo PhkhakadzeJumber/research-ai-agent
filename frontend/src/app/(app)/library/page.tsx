@@ -6,10 +6,12 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 
 import { Button, Card, ErrorNote, Input, MonoLabel, Pill, cx } from "@/components/ui";
-import { useLibrary, type LibraryFilters } from "@/lib/api/hooks";
+import { WorkspaceList } from "@/components/workspace-links";
+import { useLibrary, useWorkspaces, type LibraryFilters } from "@/lib/api/hooks";
 
 const CHIPS: { label: string; apply: (f: LibraryFilters) => LibraryFilters; on: (f: LibraryFilters) => boolean }[] = [
   { label: "Read closely", apply: (f) => ({ ...f, read: f.read ? null : true }), on: (f) => f.read === true },
@@ -18,6 +20,9 @@ const CHIPS: { label: string; apply: (f: LibraryFilters) => LibraryFilters; on: 
 ];
 
 export default function LibraryPage() {
+  const params = useSearchParams();
+  const [tab, setTab] = useState<"papers" | "workspaces">(params.get("tab") === "workspaces" ? "workspaces" : "papers");
+  const workspaces = useWorkspaces();
   const [filters, setFilters] = useState<LibraryFilters>({ q: "", read: true, used: null, yearFrom: null });
   const [pages, setPages] = useState(1);
   const deferred = useDeferredValue(filters); // typing doesn't fire a request per keystroke while one is pending
@@ -39,6 +44,16 @@ export default function LibraryPage() {
         </p>
       </header>
 
+      <div role="tablist" className="flex gap-2">
+        {([["papers", `Papers${library.data ? ` · ${total}` : ""}`], ["workspaces", `Workspaces${workspaces.data ? ` · ${workspaces.data.length}` : ""}`]] as const).map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            className={cx("rounded-pill px-4 py-2 label-s text-[13px]", tab === key ? "bg-ink text-paper" : "border border-line bg-surface text-ink-2")}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "workspaces" ? <WorkspaceList /> : (<>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <label className="flex flex-1 items-center gap-2.5 rounded-pill border border-line bg-surface px-4 py-2.5">
           <span aria-hidden className="text-ink-3">⌕</span>
@@ -93,6 +108,7 @@ export default function LibraryPage() {
       {items.length < total ? (
         <div><Button kind="secondary" disabled={library.isFetching} onClick={() => setPages(pages + 1)}>Show more</Button></div>
       ) : null}
+      </>)}
     </div>
   );
 }

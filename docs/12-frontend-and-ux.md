@@ -138,6 +138,15 @@ Figma 20: `/terms`, `/privacy`, `/refunds` (public, one layout with a side menu;
 
 Figma 14–16: `/forgot-password`, `/reset-password?token=`, `/verify-email?token=` share the log-in layout (`AuthLayout`). Log in has "Forgot password?"; Sign up requires accepting the Terms and the Privacy Policy. Until the email is verified, a banner under the top nav offers "Resend the link", and a free evaluation explains it waits for the verification.
 
+### 3.12 Research workspace ✅ (Figma page 9; `components/workspace.tsx`)
+
+Start the research from the plan: a small project, edited and run in the browser, next to the evidence it came from.
+
+- **Ways in** (`components/workspace-links.tsx`): **"Start the research →"** on the research package (creates the workspace from the package, or opens it; Pro), **"Open workspace"** on the idea page once there is one, and a **Workspaces** tab in the Library (each with where it came from, files, last run: ran fine / error in a file / not run yet).
+- **`/workspaces/[id]`**: files on the left (folders open and close; **new file, new folder, rename or move, delete**; `research/` is read-only, the run's evidence), the editor in the middle (**CodeMirror**, `components/code-editor.tsx`, Python and Markdown, **autosaved** 0.8 s after typing stops: Saving… / Saved / Not saved · retry), the output below it, and the plan on the right (the question and the timeline from the package, what `research/` holds; the agent tab comes later, Figma W5). Top: save state, Download .zip / Notebook, **▶ Run** the open `.py` file (■ Stop while it runs).
+- **Running** (`public/pyodide-worker.js`, `lib/runner.ts`): Python 3.13 via **Pyodide 0.29.5** from its CDN (pinned), in a Web Worker so the page never freezes; the code never reaches the server. Each run copies the workspace's files in (edits included), loads the libraries the code imports (numpy, pandas, scikit-learn, matplotlib, scipy …), prints stream in, **matplotlib plots appear as images**, an error shows only the user's own files with short paths and **"Go to line N in file →"**, Stop and a 60 s limit end the worker (the next run starts a new one). The first run downloads Python (about 15–20 s, then kept by the browser); later runs take about 2 s. The result is recorded for the Library list (`POST /workspaces/{id}/run`).
+- **Phone:** the files to read and the downloads; editing and running are for a computer.
+
 ### 3.11 Plans and billing (doc 18 §6) ✅ step P4
 
 **Checkout (step C; Figma 17–19):** Pricing → `/checkout?product=` (card form + order summary) → `/checkout/success` → Plan & billing → `/profile/billing/manage` (cancel / renew, card on file, invoices with receipts). The card number is checked in the browser (`lib/card.ts`: Luhn, expiry) and never sent; only brand, last four and expiry are. Checkout is open only for `EUREKA_DEMO_ACCOUNTS`; others see "Payments aren't open yet".
