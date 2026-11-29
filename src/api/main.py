@@ -26,6 +26,7 @@ from src.api.routes import accounts, actions, candidates, health, investigations
 from src.api.routes import billing as billing_routes
 from src.api.routes import dev as dev_routes
 from src.api.routes import steps as step_routes
+from src.api.routes import workspace_agent as agent_routes
 from src.api.routes import workspaces as workspace_routes
 from src.api import billing
 from src.api.runs import Runs
@@ -65,7 +66,7 @@ def create_app(database: Database | None = None) -> FastAPI:
     app.include_router(health.router)
     v1 = APIRouter(prefix=API_PREFIX)
     for module in (accounts, actions, investigations, progress, candidates, papers, billing_routes, step_routes,
-                   dev_routes, workspace_routes):
+                   dev_routes, workspace_routes, agent_routes):
         v1.include_router(module.router)
     v1.include_router(billing_routes.public)
     app.include_router(v1)

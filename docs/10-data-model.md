@@ -762,6 +762,8 @@ A package is grounded in **one specific evaluation**. If the candidate is re-eva
 
 Workspaces are the user's own work: `scripts.clone_run` never copies them.
 
+**`workspace_messages`** (migration 0024): the coding agent's conversation, one row per message: `role` user / agent / run, `status` thinking / done / failed (an agent answer is "thinking" while it works in the background), `content` (user: the text and the open file; agent: the reply, what it read and searched, its proposed `edits` with `status` proposed / accepted / rejected / undone, the file's `previous` content for Undo and the user's `reason` for a rejection, the summary, the suggested `run`; run: the file, ok, its output).
+
 ---
 
 ## 8. Operational data

@@ -172,6 +172,15 @@ Read-only and free (no AI call). Outputs: `search` (each phrasing per source, fo
 | POST | `/workspaces/{id}/run` ✅ | `{path, status, seconds}`: how the last run in the browser went (the code never reaches the server) |
 | GET | `/workspaces/{id}/export?format=zip\|ipynb` ✅ | Download the project as a .zip, or as a notebook that recreates the files (`%%writefile`) and runs `experiment.py`, for Colab or Jupyter |
 
+**The coding agent** (`src/api/routes/workspace_agent.py`, doc 04 A8):
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/workspaces/{id}/agent` ✅ | The conversation, the run's papers (`P1` … with titles from the database) and today's count (`used_today`, `per_day`) |
+| POST | `/workspaces/{id}/agent/messages` ✅ | `{text, open_path}`: `202`; the agent answers in the background (an agent message "thinking", then "done" or "failed"). `403 pro_only`, `429 agent_limit` (30 a day), `409 agent_busy` (one answer at a time) |
+| POST | `/workspaces/{id}/agent/run` ✅ | `{message_id, path, ok, output}`: the output of the file the agent suggested and the user ran in the browser; the agent then explains it or proposes a fix (`409 not_suggested` otherwise) |
+| POST | `/workspaces/{id}/agent/decide` ✅ | `{message_id, index, action: accept \| reject \| undo, reason}`: only Accept writes the file (its previous content kept for Undo); `409 cannot_decide` for a change already decided |
+
 `research/` can't be changed (`403 read_only`); paths are letters, digits, `-`, `_`, `.` and spaces with `/` between folders, at most 6 levels, no `..` (`422 bad_path`); an existing path gives `409 exists`; limits (100 entries, 200 KB per file, 3 MB in all) give `413 too_large`. Another user's workspace is `404`. Changes use POST, like the rest of the API (the cross-site check and CORS allow GET and POST).
 
 ### 3.6 Plans and credits ✅ (step P2; docs/18)

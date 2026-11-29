@@ -24,6 +24,7 @@ How Eureka calls Claude: models, settings, structured outputs, prompts, context 
 | A6 quick feasibility | claude-opus-5-5 | medium | — |
 | A6 full evaluation | claude-opus-5-5 | high | — |
 | A7 Proposal Designer | claude-opus-5-5 | medium | Long output, streamed |
+| A8 Coding agent (workspace) | `EUREKA_LLM_MODEL`, or `EUREKA_LLM_MODEL_CODING_AGENT` | medium | One structured answer per step, up to 3 per message (reads and searches first); about $0.003 per answer on Haiku, $0.05–0.10 on Sonnet |
 | Contradiction-pair check, signal summaries | claude-opus-5-5 | low | Small calls |
 
 **Decided 2026-11-22 (doc 18 §5): the launch mix.** The table above is the all-Opus default the system was built and

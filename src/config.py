@@ -290,6 +290,7 @@ ROLE_DEFAULT_EFFORT = {
     "feasibility_quick": "medium",
     "value_feasibility": "high",
     "proposal": "medium",
+    "coding_agent": "medium",
 }
 
 

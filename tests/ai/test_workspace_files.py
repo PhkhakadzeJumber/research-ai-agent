@@ -12,3 +12,10 @@ def test_the_starter_files_are_valid_python_whatever_the_plan_says():
         if f.path.endswith(".py"):
             compile(f.content, f.path, "exec")
     assert "- [ ] Weeks 1–2: data" in next(f.content for f in files if f.path == "README.md")
+
+
+def test_the_agent_never_writes_research_or_bad_paths():
+    from src.ai.workflows.coding_agent import editable_path
+    assert editable_path(" analysis/explore.py ") == "analysis/explore.py"
+    for bad in ["research/plan.md", "research", "../x.py", ".hidden", "a//b.py"]:
+        assert editable_path(bad) is None, bad

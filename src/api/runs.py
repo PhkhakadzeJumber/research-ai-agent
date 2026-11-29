@@ -66,6 +66,9 @@ class RunModels:
     read_settings: Any = None
     proposal_model: Any = None
     proposal_settings: Any = None
+    agent_model: Any = None
+    """The research workspace's coding agent."""
+    agent_settings: Any = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +141,16 @@ class Runs:
             raise RunConflict(f"Investigation {investigation_id} is already {self._active[investigation_id]}.")
         self._active[investigation_id] = what
         self._launch(self._run(investigation_id, what, work))
+
+    def background(self, work: Callable[[], Awaitable[Any]], what: str) -> None:
+        """Work that isn't an investigation's run (the workspace's coding agent): started in the background like a
+        run, never taking the server down if it fails."""
+        async def guarded() -> None:
+            try:
+                await work()
+            except Exception:  # noqa: BLE001
+                log.exception("background work failed: %s", what)
+        self._launch(guarded())
 
     def _launch(self, run: Awaitable[None]) -> None:
         task = asyncio.create_task(run)

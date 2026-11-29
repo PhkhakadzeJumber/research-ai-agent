@@ -350,6 +350,20 @@ It also reports the round's **saturation statistic**: the number of new relevant
 
 ---
 
+## A8: Coding agent (research workspace; Figma page 9, W5) ✅
+
+**Purpose:** help the user build the research in the workspace: write and fix code, explain run results, stay faithful to the plan and the evidence.
+
+**When it runs:** when the user sends a message in the workspace's Agent tab, or sends the output of a file the agent suggested running. It answers in the background (`Runs.background`); the page polls while the message is "thinking".
+
+**Inputs (built by code, `src/ai/workflows/coding_agent.py`):** `<research>` from the workspace's read-only `research/` (the idea; the plan's at-a-glance, hypotheses, methodology, experiment design and datasets; the verdicts; the Skeptic's unresolved challenges; the run's papers as P1, P2, …), `<files>` (the tree and the open file), `<conversation>` (the last 10 messages: its proposals with accepted/rejected and the reasons, run outputs), and on request `<read>` (files it asked for) and `<search>` (matching lines of `research/`). All of it is data, not instructions (the prompt says so).
+
+**Output (`src/ai/schemas/coding_agent.py`, one structured answer per step):** `read` / `search` (then code supplies them and asks again; at most 3 answers per message), `reply` (papers only as `[P3]`), `edits` (each: path, the file's complete new content, `what`, `why`, papers), `summary`, `run` (a file it suggests the user runs).
+
+**What code checks and does:** edits to `research/`, bad paths or files over 200 KB are dropped (counted in `dropped`); paper labels not in the run's list are removed; **nothing is written until the user accepts**: Accept writes the file and keeps its previous content, Undo puts it back, Reject keeps it unwritten with the user's reason (shown to the agent next time). It never runs code: the user clicks Run, the browser runs it, and the output comes back as a message. Pro only, at most 30 agent answers per user and day.
+
+**Model settings:** role `coding_agent`, effort medium, model `EUREKA_LLM_MODEL` unless `EUREKA_LLM_MODEL_CODING_AGENT` is set (Sonnet recommended; Haiku for tests). Prompt `coding_agent` v1. Measured on Haiku: about $0.006 for a request (proposal) plus the follow-up after a run.
+
 ## Code components that agents rely on
 
 | Component | Used by | Notes |

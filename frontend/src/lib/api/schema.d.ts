@@ -1002,6 +1002,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversation */
+        get: operations["conversation_api_v1_workspaces__workspace_id__agent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/agent/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send */
+        post: operations["send_api_v1_workspaces__workspace_id__agent_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/agent/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Result
+         * @description The user ran the file the agent suggested: its output goes to the agent, which explains it or proposes a fix.
+         */
+        post: operations["run_result_api_v1_workspaces__workspace_id__agent_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/agent/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Change
+         * @description Accept writes the proposed file (keeping its previous content for Undo); Reject keeps it unwritten, with the
+         *     reason the agent sees next time; Undo puts the previous content back.
+         */
+        post: operations["decide_change_api_v1_workspaces__workspace_id__agent_decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plans": {
         parameters: {
             query?: never;
@@ -1032,6 +1107,147 @@ export interface components {
             items: components["schemas"]["ProgressEventOut"][];
             /** Last Seq */
             last_seq: number;
+        };
+        /** AgentConversation */
+        AgentConversation: {
+            /** Messages */
+            messages: components["schemas"]["AgentMessageOut"][];
+            /** Papers */
+            papers: components["schemas"]["AgentPaper"][];
+            /** Used Today */
+            used_today: number;
+            /** Per Day */
+            per_day: number;
+        };
+        /** AgentDecisionIn */
+        AgentDecisionIn: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Index */
+            index: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "reject" | "undo";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AgentEdit */
+        AgentEdit: {
+            /** Path */
+            path: string;
+            /** Content */
+            content: string;
+            /** What */
+            what: string;
+            /** Why */
+            why: string;
+            /** Papers */
+            papers: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "accepted" | "rejected" | "undone";
+            /** Reason */
+            reason: string | null;
+        };
+        /** AgentMessageIn */
+        AgentMessageIn: {
+            /** Text */
+            text: string;
+            /** Open Path */
+            open_path?: string | null;
+        };
+        /** AgentMessageOut */
+        AgentMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "agent" | "run";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "thinking" | "done" | "failed";
+            /** Created At */
+            created_at: string;
+            /** Text */
+            text?: string | null;
+            /** Reply */
+            reply?: string | null;
+            /**
+             * Reads
+             * @default []
+             */
+            reads: string[];
+            /**
+             * Searches
+             * @default []
+             */
+            searches: string[];
+            /**
+             * Edits
+             * @default []
+             */
+            edits: components["schemas"]["AgentEdit"][];
+            /** Summary */
+            summary?: string | null;
+            /** Run */
+            run?: string | null;
+            /**
+             * Ran
+             * @default false
+             */
+            ran: boolean;
+            /** Path */
+            path?: string | null;
+            /** Ok */
+            ok?: boolean | null;
+            /** Output */
+            output?: string | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Dropped
+             * @default 0
+             */
+            dropped: number;
+        };
+        /** AgentPaper */
+        AgentPaper: {
+            /** Label */
+            label: string;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Year */
+            year: number | null;
+        };
+        /** AgentRunIn */
+        AgentRunIn: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Path */
+            path: string;
+            /** Ok */
+            ok: boolean;
+            /** Output */
+            output: string;
         };
         /** Analysis */
         Analysis: {
@@ -5336,6 +5552,178 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conversation_api_v1_workspaces__workspace_id__agent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentConversation"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_api_v1_workspaces__workspace_id__agent_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentConversation"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_result_api_v1_workspaces__workspace_id__agent_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentConversation"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_change_api_v1_workspaces__workspace_id__agent_decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentMessageOut"];
+                };
             };
             /** @description Not found */
             404: {

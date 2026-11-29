@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { AgentPanel } from "@/components/agent-panel";
 import { Button, Card, ErrorNote, MonoLabel, Pill, buttonClass, cx } from "@/components/ui";
 import { API } from "@/lib/api/client";
 import {
@@ -107,10 +108,11 @@ function WorkspaceLoaded({ ws }: { ws: Workspace }) {
   useEffect(() => () => runner.current?.dispose(), []);
 
   const runnable = Boolean(open && open.path.endsWith(".py"));
-  const run = () => {
-    if (!open || !runnable || running) return;
-    const entry = open.path;
+  /** Runs a file in the browser and shows its output below the editor; resolves with what it printed, for the agent. */
+  const execute = (entry: string) => new Promise<{ ok: boolean; output: string }>((resolve) => {
+    if (runner.current?.busy) return resolve({ ok: false, output: "Another run is still going." });
     runner.current ??= new PythonRunner();
+    const printed: string[] = [];
     setOutput([]);
     setErrorAt(null);
     setLastRun(null);
@@ -120,10 +122,13 @@ function WorkspaceLoaded({ ws }: { ws: Workspace }) {
       if (e.type === "status") {
         setOutput((o) => [...o.filter((x) => x.kind !== "status"), ...(e.text ? [{ kind: "status" as const, text: e.text }] : [])]);
       } else if (e.type === "stdout" || e.type === "stderr") {
+        printed.push(e.text);
         setOutput((o) => [...o.filter((x) => x.kind !== "status"), { kind: e.type === "stdout" ? "out" : "err", text: e.text }]);
       } else if (e.type === "image") {
+        printed.push("[a plot was drawn]");
         setOutput((o) => [...o, { kind: "image", text: e.data }]);
       } else if (e.type === "error") {
+        printed.push(e.traceback);
         setOutput((o) => [...o.filter((x) => x.kind !== "status"), { kind: "error", text: e.traceback }]);
         const line = errorLine(e.traceback, entry);
         if (line) setErrorAt({ path: entry, line });
@@ -132,8 +137,20 @@ function WorkspaceLoaded({ ws }: { ws: Workspace }) {
         setOutput((o) => o.filter((x) => x.kind !== "status"));
         setLastRun({ path: entry, seconds: e.seconds, ok: e.ok, stopped: e.stopped });
         if (!e.stopped) record.mutate({ path: entry, status: e.ok ? "ok" : "error", seconds: Math.round(e.seconds * 10) / 10 });
+        const text = printed.join("\n");
+        resolve({ ok: e.ok, output: e.stopped ? `${text}\n(stopped${e.stopped === "timeout" ? " after 60 s" : ""})` : text });
       }
     });
+  });
+  const run = () => { if (open && runnable && !running) void execute(open.path); };
+
+  // --- the coding agent ------------------------------------------------------------------------------------------
+  const [side, setSide] = useState<"plan" | "agent">("plan");
+  const [editorVersion, setEditorVersion] = useState(0);
+  const agentContentOf = (path: string) => { const f = files.find((x) => x.path === path); return f ? contentOf(f) : null; };
+  const afterWrite = (path: string) => {
+    setDrafts((d) => { const rest = { ...d }; delete rest[path]; return rest; });
+    setEditorVersion((v) => v + 1); // the editor shows the written content
   };
 
   // --- file changes ----------------------------------------------------------------------------------------------
@@ -210,7 +227,7 @@ function WorkspaceLoaded({ ws }: { ws: Workspace }) {
       {/* phone: read and download */}
       <PhoneView ws={ws} files={files} />
 
-      <div className="hidden gap-4 lg:grid lg:grid-cols-[240px_minmax(0,1fr)_300px]">
+      <div className={cx("hidden gap-4 lg:grid", side === "agent" ? "lg:grid-cols-[220px_minmax(0,1fr)_420px]" : "lg:grid-cols-[240px_minmax(0,1fr)_300px]")}>
         <Card className="flex flex-col gap-0.5 self-start p-2.5">
           <MonoLabel className="px-2.5 pb-1.5 pt-1">Files</MonoLabel>
           <Tree nodes={tree} openPath={openPath} onOpen={setOpenPath} onRename={rename} onDelete={remove} depth={0} />
@@ -219,9 +236,9 @@ function WorkspaceLoaded({ ws }: { ws: Workspace }) {
               onCancel={() => { setCreating(null); setProblem(null); }} />
           ) : null}
           {problem ? <p role="alert" className="px-2.5 py-1 body-s text-red">{problem}</p> : null}
-          <div className="flex gap-3.5 px-2.5 pt-2">
-            <button className="body-s text-indigo hover:underline" onClick={() => setCreating("file")}>+ New file</button>
-            <button className="body-s text-indigo hover:underline" onClick={() => setCreating("folder")}>+ New folder</button>
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1 px-2.5 pt-2">
+            <button className="whitespace-nowrap body-s text-indigo hover:underline" onClick={() => setCreating("file")}>+ New file</button>
+            <button className="whitespace-nowrap body-s text-indigo hover:underline" onClick={() => setCreating("folder")}>+ New folder</button>
           </div>
         </Card>
 
@@ -233,7 +250,7 @@ function WorkspaceLoaded({ ws }: { ws: Workspace }) {
               <span className="ml-auto body-s text-ink-3">{open ? `${languageOf(open.path) === "python" ? "Python" : languageOf(open.path) === "markdown" ? "Markdown" : "Text"}` : ""}</span>
             </div>
             {open ? (
-              <CodeEditor key={open.path} value={contentOf(open)} language={languageOf(open.path)} readOnly={open.readonly}
+              <CodeEditor key={`${open.path}:${editorVersion}`} value={contentOf(open)} language={languageOf(open.path)} readOnly={open.readonly}
                 onChange={(value) => edit(open.path, value)} jump={errorAt && errorAt.path === open.path ? jump : null} />
             ) : <p className="body-m p-6 text-ink-3">Pick a file on the left, or make a new one.</p>}
           </Card>
@@ -248,7 +265,22 @@ function WorkspaceLoaded({ ws }: { ws: Workspace }) {
           </Card>
         </div>
 
-        <PlanPanel ws={ws} />
+        <div className="flex min-w-0 flex-col gap-3 self-start">
+          <div role="tablist" className="flex gap-1">
+            {(["plan", "agent"] as const).map((key) => (
+              <button key={key} role="tab" aria-selected={side === key} onClick={() => setSide(key)}
+                className={cx("rounded-pill px-3.5 py-1.5 label-s", side === key ? "bg-ink text-paper" : "text-ink-3 hover:text-ink")}>
+                {key === "plan" ? "Plan" : "Agent"}
+              </button>
+            ))}
+          </div>
+          {side === "plan" ? <PlanPanel ws={ws} /> : (
+            <Card className="p-3.5">
+              <AgentPanel workspaceId={ws.id} openPath={open?.path ?? null} contentOf={agentContentOf} runFile={execute}
+                beforeDecide={saveAll} afterWrite={afterWrite} />
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -358,7 +390,7 @@ function PlanPanel({ ws }: { ws: Workspace }) {
   const timeline = pkg.data?.timeline ?? [];
   const week = (p: { first_week: number; last_week: number }) => (p.first_week === p.last_week ? `Wk ${p.first_week}` : `Wk ${p.first_week}–${p.last_week}`);
   return (
-    <div className="flex flex-col gap-3 self-start">
+    <div className="flex flex-col gap-3">
       <Card className="flex flex-col gap-2.5 p-4">
         <MonoLabel>Your plan</MonoLabel>
         {question ? <p className="body-s">{question}</p> : <p className="body-s text-ink-3">{pkg.isPending ? "Loading…" : "The plan is in research/plan.md."}</p>}
@@ -381,7 +413,7 @@ function PlanPanel({ ws }: { ws: Workspace }) {
         <MonoLabel>Research context</MonoLabel>
         <p className="body-s text-ink-2">
           research/ holds the run&apos;s evidence, read-only: the plan, the verdicts, every paper read with its quotes, and the
-          Skeptic&apos;s challenges. The coding agent will work from it too (coming later).
+          Skeptic&apos;s challenges. The coding agent (the Agent tab) works from it too.
         </p>
       </Card>
       <p className="rounded-md bg-amber-soft px-3.5 py-3 body-s text-ink-2">

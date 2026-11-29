@@ -245,3 +245,21 @@ test.describe("research workspace", () => {
     await tidy();
   });
 });
+
+test.describe("coding agent", () => {
+  test.use({ storageState: "e2e/.auth-runs.json" });
+
+  test("the Agent tab opens next to the plan, with its conversation and the box to ask (no message is sent)", async ({ page }) => {
+    const list = await page.request.get("/api/v1/workspaces");
+    const workspaces = list.ok() ? await list.json() : [];
+    test.skip(!workspaces.length, "e2e-runs@eureka.test has no workspace: start one from a research package (Pro)");
+    await page.goto(`/workspaces/${workspaces[0].id}`);
+    await page.locator(".cm-editor").waitFor();
+    await page.getByRole("tab", { name: "Agent" }).click();
+    await expect(page.getByLabel("Ask the agent")).toBeVisible();
+    await expect(page.getByText(/answers today/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled(); // nothing typed
+    await page.getByRole("tab", { name: "Plan" }).click();
+    await expect(page.getByText("Your plan", { exact: true })).toBeVisible();
+  });
+});

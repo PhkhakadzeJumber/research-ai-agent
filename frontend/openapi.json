@@ -3392,6 +3392,250 @@
     }
    }
   },
+  "/api/v1/workspaces/{workspace_id}/agent": {
+   "get": {
+    "tags": [
+     "workspace agent"
+    ],
+    "summary": "Conversation",
+    "operationId": "conversation_api_v1_workspaces__workspace_id__agent_get",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentConversation"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/agent/messages": {
+   "post": {
+    "tags": [
+     "workspace agent"
+    ],
+    "summary": "Send",
+    "operationId": "send_api_v1_workspaces__workspace_id__agent_messages_post",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgentMessageIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentConversation"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/agent/run": {
+   "post": {
+    "tags": [
+     "workspace agent"
+    ],
+    "summary": "Run Result",
+    "description": "The user ran the file the agent suggested: its output goes to the agent, which explains it or proposes a fix.",
+    "operationId": "run_result_api_v1_workspaces__workspace_id__agent_run_post",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgentRunIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentConversation"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspaces/{workspace_id}/agent/decide": {
+   "post": {
+    "tags": [
+     "workspace agent"
+    ],
+    "summary": "Decide Change",
+    "description": "Accept writes the proposed file (keeping its previous content for Undo); Reject keeps it unwritten, with the\nreason the agent sees next time; Undo puts the previous content back.",
+    "operationId": "decide_change_api_v1_workspaces__workspace_id__agent_decide_post",
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgentDecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentMessageOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/plans": {
    "get": {
     "tags": [
@@ -3438,6 +3682,404 @@
      "last_seq"
     ],
     "title": "Activity"
+   },
+   "AgentConversation": {
+    "properties": {
+     "messages": {
+      "items": {
+       "$ref": "#/components/schemas/AgentMessageOut"
+      },
+      "type": "array",
+      "title": "Messages"
+     },
+     "papers": {
+      "items": {
+       "$ref": "#/components/schemas/AgentPaper"
+      },
+      "type": "array",
+      "title": "Papers"
+     },
+     "used_today": {
+      "type": "integer",
+      "title": "Used Today"
+     },
+     "per_day": {
+      "type": "integer",
+      "title": "Per Day"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "messages",
+     "papers",
+     "used_today",
+     "per_day"
+    ],
+    "title": "AgentConversation"
+   },
+   "AgentDecisionIn": {
+    "properties": {
+     "message_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Message Id"
+     },
+     "index": {
+      "type": "integer",
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Index"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "accept",
+       "reject",
+       "undo"
+      ],
+      "title": "Action"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "message_id",
+     "index",
+     "action"
+    ],
+    "title": "AgentDecisionIn"
+   },
+   "AgentEdit": {
+    "properties": {
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "content": {
+      "type": "string",
+      "title": "Content"
+     },
+     "what": {
+      "type": "string",
+      "title": "What"
+     },
+     "why": {
+      "type": "string",
+      "title": "Why"
+     },
+     "papers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Papers"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "proposed",
+       "accepted",
+       "rejected",
+       "undone"
+      ],
+      "title": "Status"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "path",
+     "content",
+     "what",
+     "why",
+     "papers",
+     "status",
+     "reason"
+    ],
+    "title": "AgentEdit"
+   },
+   "AgentMessageIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "open_path": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Open Path"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "AgentMessageIn"
+   },
+   "AgentMessageOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "user",
+       "agent",
+       "run"
+      ],
+      "title": "Role"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "thinking",
+       "done",
+       "failed"
+      ],
+      "title": "Status"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "reply": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reply"
+     },
+     "reads": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reads",
+      "default": []
+     },
+     "searches": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Searches",
+      "default": []
+     },
+     "edits": {
+      "items": {
+       "$ref": "#/components/schemas/AgentEdit"
+      },
+      "type": "array",
+      "title": "Edits",
+      "default": []
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Summary"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run"
+     },
+     "ran": {
+      "type": "boolean",
+      "title": "Ran",
+      "default": false
+     },
+     "path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Path"
+     },
+     "ok": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ok"
+     },
+     "output": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "dropped": {
+      "type": "integer",
+      "title": "Dropped",
+      "default": 0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "role",
+     "status",
+     "created_at"
+    ],
+    "title": "AgentMessageOut"
+   },
+   "AgentPaper": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "label",
+     "id",
+     "title",
+     "year"
+    ],
+    "title": "AgentPaper"
+   },
+   "AgentRunIn": {
+    "properties": {
+     "message_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Message Id"
+     },
+     "path": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Path"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "output": {
+      "type": "string",
+      "maxLength": 20000,
+      "title": "Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "message_id",
+     "path",
+     "ok",
+     "output"
+    ],
+    "title": "AgentRunIn"
    },
    "Analysis": {
     "properties": {

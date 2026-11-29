@@ -47,3 +47,24 @@ class WorkspaceFile(UUIDPrimaryKey, Timestamps, Base):
     kind: Mapped[str] = mapped_column(String(8), default="file", server_default="file")
     content: Mapped[str] = mapped_column(Text, default="", server_default="")
     readonly: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sql_text("false"))
+
+
+class WorkspaceMessage(UUIDPrimaryKey, Timestamps, Base):
+    """One message of the workspace's conversation with the coding agent (Figma page 9, W5).
+
+    role "user": {"text", "open_path"}; role "agent": {"reply", "reads", "searches", "edits": [{"path", "content",
+    "what", "why", "papers", "status": proposed | accepted | rejected | undone, "previous" (the file before Accept;
+    null for a new file), "reason" (why rejected)}], "summary", "run", "ran", "error"}; role "run": {"path", "ok",
+    "output"}. An agent message is "thinking" while the agent works in the background, then "done" or "failed".
+    """
+
+    __tablename__ = "workspace_messages"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'agent', 'run')", name="role_valid"),
+        CheckConstraint("status IN ('thinking', 'done', 'failed')", name="status_valid"),
+    )
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(12), default="done", server_default="done")
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=sql_text("'{}'::jsonb"))

@@ -439,3 +439,53 @@ export function useRecordRun(id: string) {
     onSuccess: () => client.invalidateQueries({ queryKey: workspaceKeys.list }),
   });
 }
+
+// --- the coding agent (Figma page 9, W5) -------------------------------------------------------------------------
+
+export type AgentConversation = Schemas["AgentConversation"];
+export type AgentMessage = Schemas["AgentMessageOut"];
+
+const agentKey = (id: string) => ["workspace-agent", id] as const;
+
+/** The conversation; checked again every 1.5 s while the agent is answering in the background. */
+export function useAgent(id: string) {
+  return useQuery({
+    queryKey: agentKey(id),
+    queryFn: () => api<AgentConversation>(`/workspaces/${id}/agent`),
+    refetchInterval: (query) => (query.state.data?.messages.some((m) => m.status === "thinking") ? 1_500 : false),
+  });
+}
+
+export function useAgentSend(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (message: { text: string; open_path: string | null }) =>
+      api<AgentConversation>(`/workspaces/${id}/agent/messages`, { method: "POST", body: message }),
+    onSuccess: (convo) => client.setQueryData(agentKey(id), convo),
+  });
+}
+
+/** The output of a file the agent suggested and the user ran: it goes back to the agent. */
+export function useAgentRun(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (run: { message_id: string; path: string; ok: boolean; output: string }) =>
+      api<AgentConversation>(`/workspaces/${id}/agent/run`, { method: "POST", body: run }),
+    onSuccess: (convo) => client.setQueryData(agentKey(id), convo),
+  });
+}
+
+/** Accept (writes the file), Reject (with an optional reason) or Undo one proposed change. */
+export function useAgentDecide(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (decision: { message_id: string; index: number; action: "accept" | "reject" | "undo"; reason?: string }) =>
+      api<AgentMessage>(`/workspaces/${id}/agent/decide`, { method: "POST", body: decision }),
+    onSuccess: (message) => {
+      client.setQueryData<AgentConversation>(agentKey(id), (c) => c && {
+        ...c, messages: c.messages.map((m) => (m.id === message.id ? message : m)),
+      });
+      client.invalidateQueries({ queryKey: workspaceKeys.one(id) });
+    },
+  });
+}

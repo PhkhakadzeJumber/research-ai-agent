@@ -21,7 +21,8 @@ from src.db.base import Base
 from src.db.models import Investigation
 
 NEVER = {"users", "user_sessions", "email_tokens", "credit_grants", "credit_holds", "payments", "papers", "chunks",
-         "paper_analyses", "quotes", "api_cache", "investigations", "workspaces", "workspace_files"}
+         "paper_analyses", "quotes", "api_cache", "investigations", "workspaces", "workspace_files",
+         "workspace_messages"}
 """Account data, the shared library, the investigation itself (copied first, by hand), and the user's own workspaces
 (their work, not part of the run)."""
 
